@@ -1,0 +1,7 @@
+[Unit]
+Description=Nissejakten: backup av prod
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/srv/nissejakten/backup.sh

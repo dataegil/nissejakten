@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nissejakten admin</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body { font-size: 10px; }
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 16px; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    #finder { height: 420px; margin-top: 12px; }
+    .coord { font-size: 12px; color: var(--yellow); user-select: all; }
+    .tbl-wrap { overflow-x: auto; }
+    table.adm { border-collapse: collapse; width: 100%; }
+    table.adm th, table.adm td { padding: 6px; border-bottom: 2px solid var(--panel-2); text-align: left; white-space: nowrap; vertical-align: top; }
+    table.adm td.c { text-align: center; }
+    table.adm td.c.hit { color: var(--green); cursor: pointer; }
+    table.adm td.c.hit:hover { color: var(--red); text-decoration: line-through; }
+    .errors li { color: var(--red); }
+    .task-text { font-size: 9px; max-width: 460px; white-space: pre-wrap; }
+    .code { color: var(--yellow); font-size: 12px; letter-spacing: 2px; }
+    .warn { color: var(--red); }
+    .btn.tiny { font-size: 8px; padding: 6px 8px; }
+    .cal-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cal-tab { cursor: pointer; padding: 8px 10px; font-family: var(--font); font-size: 9px; background: var(--panel-2); color: var(--ink); border: 2px solid var(--panel-2); text-align: left; }
+    .cal-tab.active { border-color: var(--yellow); color: var(--yellow); background: var(--bg); }
+    .cal-tab .badge { background: var(--red); color: var(--ink); padding: 0 4px; margin-left: 4px; }
+    .cal-tab.inactive { opacity: .5; }
+    .day-icon { background: var(--red); color: var(--ink); font-family: var(--font); font-size: 10px; padding: 4px 6px; border: 2px solid var(--ink); white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="crt" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1 class="yellow">NISSEJAKTEN · ADMIN</h1>
+    <form class="panel row" method="post" action="/admin/logout">
+      <button class="btn small" type="button" id="load">LAST INN PÅ NYTT</button>
+      <button class="btn small ghost" type="submit">LOGG UT</button>
+      <span id="status" class="dim"></span>
+    </form>
+
+    <div class="panel">
+      <h2>KALENDERE</h2>
+      <div id="calendars"></div>
+    </div>
+
+    <div class="panel">
+      <h2>FINN KOORDINAT</h2>
+      <p class="dim">Klikk i kartet og kopier linja inn i oppgaver.yaml. Røde merker = eksisterende oppgaver.</p>
+      <p class="coord" id="coord">answer: { lat: ?, lng: ? }</p>
+      <div id="finder"></div>
+    </div>
+
+    <div id="content"></div>
+  </div>
+
+  <script src="/static/vendor/leaflet/leaflet.js"></script>
+  <script src="/static/js/sprites.js"></script>
+  <script src="/static/js/retromap.js"></script>
+  <script src="/static/js/map.js"></script>
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

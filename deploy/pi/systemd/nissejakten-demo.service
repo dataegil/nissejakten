@@ -1,0 +1,7 @@
+[Unit]
+Description=Nissejakten: oppdater demo til siste versjon fra main
+
+[Service]
+Type=oneshot
+User=pi
+ExecStart=/srv/nissejakten/oppdater.sh demo

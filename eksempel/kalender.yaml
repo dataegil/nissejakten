@@ -1,0 +1,41 @@
+# ===================================================================
+#  NISSEJAKTEN – innstillinger for én kalender
+# ===================================================================
+#  Mappa kalendere/<id>/ er én kalender. Mappenavnet er id-en
+#  (a–z, 0–9 og bindestrek). I mappa ligger:
+#    kalender.yaml   denne fila
+#    oppgaver.yaml   oppgavene (se kommentaren øverst i den)
+#    bilder/         bilder til oppgavene
+#
+#  Endringer leses automatisk, uten omstart. Feil vises i /admin.
+#  Alle felter er valgfrie. Det som mangler, hentes fra .env.
+# ===================================================================
+
+# Navnet spillerne ser på kalenderen
+title: "Eksempelkalender"
+
+# Kalenderkoden du gir til dem som skal være med. Nye spillere skriver
+# den inn sammen med navnet sitt og havner i denne kalenderen.
+# Store/små bokstaver, mellomrom og bindestrek spiller ingen rolle.
+# Tom kode = alle kan bli med uten kode. Det er bare lov for ÉN aktiv
+# kalender, og passer for en installasjon med én kalender på et lukket nett.
+code: ""
+
+# false = stengt: ingen nye spillere, og de som er med kommer ikke inn
+active: true
+
+# Klokkeslett lukene åpner (0 = midnatt, 8 = kl. 08:00)
+# unlock_hour: 0
+
+# Kalenderår. Tom = inneværende sesong.
+# year: 2026
+
+# Kartet
+map:
+  mode: retro        # innebygd 8-bit retrokart (virker uten internett)
+  labels: false      # stedsnavn i kartet (true gjør oppgavene lettere)
+  pixel_scale: 2     # 1 = skarpt, 2 = pikselert, 4 = veldig pikselert
+  # center: [35, 10] # startvisning [lat, lng]
+  # zoom: 2
+  # min_zoom: 2
+  # max_zoom: 10

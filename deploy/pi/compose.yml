@@ -1,0 +1,61 @@
+# Nissejakten på Raspberry Pi: prod + demo bak Cloudflare Tunnel.
+# Ligger i /srv/nissejakten/ på Pi-en. Se LES-MEG-PI.md.
+#
+#   prod  -> https://<domene>        (fast versjon: PROD_TAG i .env)
+#   demo  -> https://demo.<domene>   (siste fra main, oppdateres automatisk)
+#
+# Ingen app-porter publiseres mot nettverket. Trafikken kommer bare via cloudflared
+# (internt Docker-nett), så CF-Connecting-IP kan stoles på. For å nå appene fra Macen:
+#   ssh -L 8080:127.0.0.1:8080 -L 8090:127.0.0.1:8090 pi
+x-app: &app
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 512m
+  pids_limit: 200
+  networks: [nisse]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  prod:
+    <<: *app
+    image: ${IMAGE:?sett IMAGE i .env}:${PROD_TAG:?sett PROD_TAG i .env}
+    env_file: prod.env
+    environment:
+      TRUST_PROXY: cloudflare
+      SECURE_COOKIES: "true"
+    volumes:
+      - ./prod:/data
+    ports:
+      - "127.0.0.1:8080:8000"
+
+  demo:
+    <<: *app
+    image: ${IMAGE:?sett IMAGE i .env}:${DEMO_TAG:-main}
+    env_file: demo.env
+    environment:
+      TRUST_PROXY: cloudflare
+      SECURE_COOKIES: "true"
+    volumes:
+      - ./demo:/data
+    ports:
+      - "127.0.0.1:8090:8000"
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?sett TUNNEL_TOKEN i .env}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [nisse]
+    depends_on: [prod, demo]
+
+networks:
+  nisse:

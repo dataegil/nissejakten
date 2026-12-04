@@ -1,0 +1,15 @@
+.env
+*.env
+.git
+.github
+.venv
+.pytest_cache
+data
+gamle-v1
+*-oppgaver
+**/*.db*
+**/__pycache__
+dist
+deploy
+tests
+tools

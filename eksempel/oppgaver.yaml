@@ -1,0 +1,469 @@
+# ===================================================================
+#  NISSEJAKTEN – oppgaver
+# ===================================================================
+#  Fila leses på nytt automatisk når du lagrer den (ingen omstart).
+#  Sjekk /admin for å se om noen oppgaver har feil.
+#
+#  Felter:
+#    day          1–24 (påkrevd)
+#    title        Overskrift på luka
+#    type         Fritekst-merkelapp, f.eks. GÅTE, REBUS, CHIFFER
+#    text         Selve oppgaven. Linjeskift beholdes.
+#    images       Liste med filnavn i bilder/ ved siden av denne fila (valgfritt)
+#    answer       { lat, lng } – nissens posisjon (påkrevd)
+#    answer_name  Navn på stedet som vises etter gjetting
+#    reveal       Forklaring som vises etter gjetting
+#    scale_km     Hvor raskt poengene faller. Poeng = 1000 · e^(-avstand/scale_km)
+#                 Ca. tommelfingerregel: på scale_km avstand får du 368 p,
+#                 på 2 × scale_km får du 135 p. Lavere = strengere.
+#    perfect_km   Innenfor denne avstanden gir full pott (1000 p)
+#
+#  Tips: Finn koordinater ved å høyreklikke i f.eks. et kartprogram,
+#  eller bruk /admin → "Finn koordinat" som viser lat/lng der du klikker.
+# ===================================================================
+
+- day: 1
+  title: "Nissens postkontor"
+  type: GÅTE
+  text: |
+    Der polarsirkelen krysser veien
+    i Lapplands hvite, stille land,
+    står huset mitt med brev i sekker
+    fra barn på hver en kyst og strand.
+
+    Hvor er nissen i dag?
+  answer: { lat: 66.5436, lng: 25.8473 }
+  answer_name: "Rovaniemi, Finland"
+  reveal: |
+    Julenisselandsbyen i Rovaniemi ligger rett på polarsirkelen.
+    Hit kommer hundretusenvis av brev til nissen hvert år!
+  scale_km: 300
+  perfect_km: 15
+
+- day: 2
+  title: "Forfaren"
+  type: REBUS
+  text: |
+    🌲  GRAN _ _ _   (det julekransen er laget av)
+    ➕  I
+
+    Nissens gamle forfar, Sankt Nikolas, hviler her.
+    Byen ligger på hælen av en støvel.
+  answer: { lat: 41.1306, lng: 16.8701 }
+  answer_name: "Bari, Italia"
+  reveal: |
+    BAR + I = BARI! Restene av Sankt Nikolas ble fraktet til
+    Basilica di San Nicola i Bari i 1087.
+  scale_km: 300
+  perfect_km: 10
+
+- day: 3
+  title: "Hemmelig melding"
+  type: CHIFFER
+  text: |
+    Nissen har sendt en kodet melding fra ferien:
+
+        MXOHPDQGHQ ERU L QXXN
+
+    Hint: Cæsar tok bare tre skritt.
+  answer: { lat: 64.1814, lng: -51.6941 }
+  answer_name: "Nuuk, Grønland"
+  reveal: |
+    Flytt hver bokstav tre plasser tilbake: JULEMANDEN BOR I NUUK.
+    Ifølge danskene bor julenissen på Grønland!
+  scale_km: 400
+  perfect_km: 15
+
+- day: 4
+  title: "Nissens dagbok"
+  type: DAGBOK
+  text: |
+    Kjære dagbok.
+    I dag fulgte jeg etter et stort grantre fra Nordmarka.
+    Det reiste med båt over Nordsjøen som en takk for hjelpen
+    under krigen. Nå står det på et travelt torg, der en
+    admiral står på en høy søyle, vaktet av fire løver av bronse.
+  answer: { lat: 51.5080, lng: -0.1281 }
+  answer_name: "Trafalgar Square, London"
+  reveal: |
+    Hvert år siden 1947 har Oslo sendt et juletre til
+    Trafalgar Square. Admiralen på søylen er Nelson.
+  scale_km: 200
+  perfect_km: 2
+
+- day: 5
+  title: "Piip piiip piip"
+  type: MORSE
+  text: |
+    Nissens radio har fanget opp et signal:
+
+    -... . - .-.. . .... . --
+
+    Der begynte det hele ...
+  answer: { lat: 31.7043, lng: 35.2075 }
+  answer_name: "Betlehem"
+  reveal: |
+    Morsekoden betyr BETLEHEM. Fødselskirken står der
+    stallen skal ha stått.
+  scale_km: 250
+  perfect_km: 5
+
+- day: 6
+  title: "Det første treet"
+  type: AKROSTIKON
+  text: |
+    Tårnene står i snø og speider ut mot havet,
+    Alle kjøpmenn samlet seg der treet ble reist.
+    Lysene ble tent på torget i 1441,
+    Lenge før de fleste byer hadde gran i det hele tatt.
+    Innenfor bymuren danset de rundt det,
+    Nisser og kjøpmenn, hånd i hånd.
+    Nå er det din tur til å finne stedet!
+
+    (Les første bokstav i hver linje.)
+  answer: { lat: 59.4370, lng: 24.7453 }
+  answer_name: "Rådhusplassen, Tallinn"
+  reveal: |
+    TALLINN! Noen mener det første offentlige juletreet sto på
+    Rådhusplassen i Tallinn i 1441 (Riga er uenig ...).
+  scale_km: 200
+  perfect_km: 3
+
+- day: 7
+  title: "GPS-feil!"
+  type: MATTE
+  text: |
+    Nissens GPS er ødelagt. Den viser bare to regnestykker:
+
+    BREDDEGRAD = (antall reinsdyr, inkludert Rudolf) × 6
+                 + (julaftens dato ÷ 4)
+
+    LENGDEGRAD = antall luker i kalenderen + 1
+
+    Klikk så nøyaktig du klarer!
+  answer: { lat: 60.0, lng: 25.0 }
+  answer_name: "60° N, 25° Ø – Finskebukta"
+  reveal: |
+    9 × 6 + 24 ÷ 4 = 60 og 24 + 1 = 25. Nissen dupper rundt i
+    en robåt i Finskebukta, rett sør for Helsingfors.
+  scale_km: 100
+  perfect_km: 5
+
+- day: 8
+  title: "Bokstavsalat"
+  type: ANAGRAM
+  text: |
+    Nissen har mistet bokstavene sine i snøen:
+
+        K  Ø  B  A  R  D
+
+    Stokk dem om, så finner du en liten by ved Oslofjorden
+    som har sitt eget julehus og et postkontor for nissen.
+  answer: { lat: 59.6633, lng: 10.6290 }
+  answer_name: "Drøbak"
+  reveal: |
+    DRØBAK! Byen kaller seg julenissens by i Norge,
+    med julehus og eget postkontor for nissebrev.
+  scale_km: 80
+  perfect_km: 2
+
+- day: 9
+  title: "Pepperkakebyen"
+  type: GÅTE
+  text: |
+    En engel i gull står på kirkens balkong
+    og åpner et marked med prolog og sang.
+    Her bakes det kaker med honning og krydder,
+    og bratwurst i bunter som små pølsefigurer.
+    Den gamle keiserborgen vokter byen fra en klippe.
+
+    Hvor har nissen tatt veien?
+  answer: { lat: 49.4540, lng: 11.0775 }
+  answer_name: "Christkindlesmarkt, Nürnberg"
+  reveal: |
+    Nürnberg! Christkindlesmarkt åpnes hvert år av «Christkind»
+    fra balkongen på Frauenkirche. Byen er kjent for Lebkuchen
+    (pepperkaker) og de små Nürnberger-pølsene.
+  scale_km: 200
+  perfect_km: 8
+
+- day: 10
+  title: "Handletur"
+  type: REBUS
+  text: |
+    🛒  = å handle, på dansk
+    ⚓  = der båtene ligger, på dansk
+
+    Sett ordene sammen. Nissen kjører berg-og-dal-bane
+    i en eldgammel fornøyelsespark pyntet med tusenvis av lys.
+  answer: { lat: 55.6737, lng: 12.5681 }
+  answer_name: "Tivoli, København"
+  reveal: |
+    KØBE + HAVN = KØBENHAVN, «kjøpmennenes havn».
+    Tivoli fra 1843 har et av Nordens mest kjente julemarkeder.
+  scale_km: 200
+  perfect_km: 5
+
+- day: 11
+  title: "Tallmelding"
+  type: CHIFFER
+  text: |
+    En lapp falt ut av nissesekken:
+
+        19-1-14-20-1   3-12-1-21-19
+
+    Hint: A = 1, B = 2, C = 3 ... (engelsk alfabet)
+    Det er navnet på en liten by i delstaten Indiana, USA.
+  answer: { lat: 38.1167, lng: -86.9142 }
+  answer_name: "Santa Claus, Indiana, USA"
+  reveal: |
+    SANTA CLAUS! Byen har sitt eget postkontor, og hvert år får
+    den tusenvis av brev fra barn som skriver til nissen.
+  scale_km: 500
+  perfect_km: 15
+
+- day: 12
+  title: "Julehovedstaden"
+  type: MORSE
+  text: |
+    Et nytt signal på nisseradioen:
+
+    ... - .-. .- ... -... --- ..- .-. --.
+
+    Byen kaller seg «Capitale de Noël» og har hatt
+    julemarked siden 1570.
+  answer: { lat: 48.5818, lng: 7.7509 }
+  answer_name: "Strasbourg, Frankrike"
+  reveal: |
+    STRASBOURG! Christkindelsmärik ved katedralen regnes som
+    et av de eldste julemarkedene i Europa.
+  scale_km: 200
+  perfect_km: 5
+
+- day: 13
+  title: "Silhuett i natten"
+  type: BILDE
+  # Bilder legges i bilder/ (samme mappe som denne fila) og listes med filnavn. Flere bilder: [a.png, b.jpg]
+  images: [luke13-silhuett.png]
+  text: |
+    Nissen sendte et bilde fra kveldsturen sin.
+
+    Tårnet skulle egentlig bare stå i 20 år, men det står der fortsatt – og hver kveld glitrer det som et juletre.
+
+    Hvor står nissen og tar bildet?
+  answer: { lat: 48.8584, lng: 2.2945 }
+  answer_name: "Eiffeltårnet, Paris"
+  reveal: |
+    Eiffeltårnet ble bygget til verdensutstillingen i 1889 og
+    skulle rives etter 20 år. Hver kveld glitrer det med
+    20 000 lyspærer i fem minutter hver hele time.
+  scale_km: 300
+  perfect_km: 3
+
+- day: 14
+  title: "Helt nord"
+  type: MATTE
+  text: |
+    Nissens GPS er ødelagt igjen:
+
+    BREDDEGRAD = antall islandske julesvenner (jólasveinar) × 6
+
+    LENGDEGRAD = dagene i sangen «The Twelve Days of Christmas»
+                 + antall adventslys
+
+    Klikk så nøyaktig du klarer!
+  answer: { lat: 78.0, lng: 16.0 }
+  answer_name: "78° N, 16° Ø – like ved Longyearbyen, Svalbard"
+  reveal: |
+    13 × 6 = 78 og 12 + 4 = 16. Nissen er på Svalbard, like ved
+    Longyearbyen, der det står en stor postkasse til julenissen.
+  scale_km: 150
+  perfect_km: 10
+
+- day: 15
+  title: "Under jorda"
+  type: ANAGRAM
+  text: |
+    Bokstavene har falt ned i en grotte:
+
+        K L U G   B R A V E N
+
+    Stokk dem om, så finner du en liten nederlandsk by der
+    julemarkedet holdes inne i gamle kalksteinsgrotter.
+  answer: { lat: 50.8650, lng: 5.8315 }
+  answer_name: "Valkenburg, Nederland"
+  reveal: |
+    VALKENBURG! Julemarkedet holdes i grottene Gemeentegrot og
+    Fluweelengrot, dypt under bakken i Limburg.
+  scale_km: 200
+  perfect_km: 5
+
+- day: 16
+  title: "Midnattsmesse"
+  type: AKROSTIKON
+  text: |
+    Ved midnatt synger tusenvis av stemmer,
+    Alle samles på den store plassen foran kirken.
+    Treet på plassen kommer fra et nytt sted hvert år,
+    I krybben ligger et lite barn av tre og leire.
+    Kuppelen lyser over byen som en stjerne,
+    Alle venter på at mannen i hvitt skal vinke.
+    Nissen har sneket seg inn blant pilegrimene,
+    En sveitsergarde holder vakt i stripete klær.
+    Til slutt: les første bokstav i hver linje!
+  answer: { lat: 41.9022, lng: 12.4568 }
+  answer_name: "Petersplassen, Vatikanstaten"
+  reveal: |
+    VATIKANET! På Petersplassen står både et stort juletre og
+    en julekrybbe, og paven feirer midnattsmesse i Peterskirken.
+  scale_km: 200
+  perfect_km: 3
+
+- day: 17
+  title: "Jul i shorts"
+  type: GÅTE
+  text: |
+    Her er julaften midt på sommeren.
+    Tusenvis feirer med piknik og grill på en berømt
+    surfestrand, og nissen kommer padlende på brett.
+    Ikke langt unna ligger et operahus formet som seil.
+  answer: { lat: -33.8908, lng: 151.2743 }
+  answer_name: "Bondi Beach, Sydney"
+  reveal: |
+    Bondi Beach i Sydney! I Australia er det høysommer i desember,
+    og stranden fylles av folk med nisseluer på 1. juledag.
+  scale_km: 400
+  perfect_km: 10
+
+- day: 18
+  title: "Speilvendt"
+  type: SPEILSKRIFT
+  text: |
+    Nissen skrev meldingen sin i et speil:
+
+        OYKOT I GNILLYK RESIPS NESSIN
+
+    Hint: I dette landet bestiller mange familier stekt kylling
+    fra en kjent hurtigmatkjede til julemiddagen.
+  answer: { lat: 35.6812, lng: 139.7671 }
+  answer_name: "Tokyo, Japan"
+  reveal: |
+    Les baklengs: NISSEN SPISER KYLLING I TOKYO.
+    I Japan har «Kentucky for jul» vært en tradisjon siden 1970-tallet.
+  scale_km: 400
+  perfect_km: 15
+
+- day: 19
+  title: "Rett vest"
+  type: FORTSETTELSE
+  text: |
+    Husker du luke 1? Nissen startet i Rovaniemi.
+
+    I dag fløy han RETT VEST langs polarsirkelen, over
+    Sverige og inn i Norge. Han landet ved et senter
+    langs E6, på et høyfjell mellom Mo i Rana og Rognan,
+    der en stor globus markerer polarsirkelen.
+  answer: { lat: 66.5506, lng: 15.3217 }
+  answer_name: "Polarsirkelsenteret, Saltfjellet"
+  reveal: |
+    Polarsirkelsenteret på Saltfjellet ligger der E6 krysser
+    polarsirkelen, nesten på samme breddegrad som Rovaniemi.
+  scale_km: 150
+  perfect_km: 5
+
+- day: 20
+  title: "Tretten slemme svenner"
+  type: GÅTE
+  text: |
+    Tretten julesvenner kommer ned fra fjellet én etter én
+    før jul. De stjeler pølser, slikker gryter og smeller dører.
+    De bor blant svarte lavaborger ved en innsjø
+    som har fått navn etter alle myggene der.
+  answer: { lat: 65.5910, lng: -16.9100 }
+  answer_name: "Dimmuborgir ved Mývatn, Island"
+  reveal: |
+    Dimmuborgir ved Mývatn («myggvannet») på Island!
+    Ifølge islandsk tradisjon bor jólasveinar, de 13 julesvennene, her.
+  scale_km: 200
+  perfect_km: 10
+
+- day: 21
+  title: "Bukken"
+  type: EMOJI
+  text: |
+    🐐 + 🔥 + 🇸🇪
+
+    Hvert år bygges en 13 meter høy julebukk av halm på
+    et torg i denne byen. Mange år har den dessverre ikke
+    overlevd fram til jul ...
+  answer: { lat: 60.6745, lng: 17.1460 }
+  answer_name: "Gävle, Sverige"
+  reveal: |
+    Gävlebocken! Halmbukken har stått på Slottstorget i Gävle
+    siden 1966, og den har brent ned en rekke ganger.
+  scale_km: 150
+  perfect_km: 5
+
+- day: 22
+  title: "Gammel mobil"
+  type: TASTEKODE
+  text: |
+    Nissen fant fram den gamle mobilen og sendte en SMS
+    med talltastene, slik man gjorde før:
+
+        777  444  666
+
+    (2 = ABC, 3 = DEF ... trykk flere ganger for neste bokstav)
+
+    Byen har et flytende juletre på en lagune, og en stor
+    statue med åpne armer ser ned på byen fra et fjell.
+  answer: { lat: -22.9711, lng: -43.2105 }
+  answer_name: "Lagoa Rodrigo de Freitas, Rio de Janeiro"
+  reveal: |
+    7 7 7 = R, 4 4 4 = I, 6 6 6 = O: RIO!
+    Det flytende juletreet på lagunen er en av verdens største
+    juletrær, med Kristus-statuen på Corcovado i bakgrunnen.
+  scale_km: 300
+  perfect_km: 10
+
+- day: 23
+  title: "Stille natt"
+  type: MUSIKK
+  text: |
+    Julaften 1818, i en liten landsby ved elva Salzach:
+    orgelet virket ikke, sies det, så presten og organisten
+    fremførte en ny sang med bare gitar.
+
+    I dag er det verdens mest kjente julesang.
+    Hvor ble den sunget for første gang?
+  answer: { lat: 47.9446, lng: 12.9396 }
+  answer_name: "Stille-Nacht-Kapelle, Oberndorf bei Salzburg"
+  reveal: |
+    «Stille Nacht, heilige Nacht» ble sunget første gang i
+    Oberndorf bei Salzburg i Østerrike. Teksten skrev Joseph Mohr,
+    og melodien Franz Xaver Gruber.
+  scale_km: 150
+  perfect_km: 5
+
+- day: 24
+  title: "Hvor bor nissen egentlig?"
+  type: FINALE
+  text: |
+    God jul! Nissen har reist verden rundt,
+    og nå er han endelig hjemme.
+
+    Bruk trikset fra luke 3 for å lese hvor han bor:
+
+        NRUYDWXQWXUL
+
+    Fjellet er formet som et øre, så nissen kan høre om
+    barna har vært snille. Det ligger i Lappland, helt inntil
+    grensen mot Russland.
+  answer: { lat: 68.0667, lng: 29.3167 }
+  answer_name: "Korvatunturi, finsk Lappland"
+  reveal: |
+    KORVATUNTURI, «Øre-fjellet»! Ifølge finsk tradisjon er dette
+    nissens egentlige hjem. Takk for at du var med på Nissejakten.
+    God jul! 🎅
+  scale_km: 150
+  perfect_km: 10

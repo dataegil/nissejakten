@@ -1,0 +1,19 @@
+# Hemmeligheter og lokale innstillinger
+.env
+*.env
+!.env.example
+!deploy/**/*.env.example
+
+# Data: databaser, kalendere med fasit, gamle versjoner. Skal ALDRI i git.
+data/
+gamle-v1/
+*-oppgaver/
+**/*.db
+**/*.db-*
+
+# Bygg
+dist/
+__pycache__/
+.venv/
+.pytest_cache/
+.DS_Store

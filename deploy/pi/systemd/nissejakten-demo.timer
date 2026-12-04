@@ -1,0 +1,9 @@
+[Unit]
+Description=Nissejakten: sjekk etter ny demo-versjon hvert 10. minutt
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,63 @@
+NISSEJAKTEN – installasjon på Ubuntu
+====================================
+
+Virker på alle Ubuntu-servere (amd64 eller arm64, med eller uten internett).
+Krever bare Docker:
+    sudo apt update && sudo apt install -y docker.io docker-compose-v2
+
+INSTALLERE
+    tar xzf nissejakten-<navn>.tar.gz
+    cd nissejakten
+    sudo ./install.sh
+
+Skriptet laster inn imaget, lager .env med et tilfeldig admin-passord
+(ADMIN_TOKEN, skrives ut), legger inn kalenderne fra pakken og starter appen.
+PAKKE-INFO.txt viser hvilke kalendere pakken inneholder.
+
+KALENDERE
+    data/kalendere/<id>/kalender.yaml   tittel, KALENDERKODE, kart, klokkeslett
+    data/kalendere/<id>/oppgaver.yaml   oppgavene
+    data/kalendere/<id>/bilder/         bilder til oppgavene
+
+    Alt leses automatisk når du lagrer – ingen omstart.
+    Ny kalender: kopier en kalendermappe, gi den et nytt navn (a–z, 0–9, -)
+    og en ny kode i kalender.yaml.
+    Nye spillere skriver inn navnet sitt og kalenderkoden du har gitt dem.
+    Har bare én kalender tom kode, kan alle bli med i den uten kode.
+
+GODKJENNE SPILLERE
+    Nye kontoer må godkjennes i /admin før de kan spille.
+    Spilleren får en personlig kode på skjermen og viser den til deg.
+    Med navn + personlig kode kan spilleren logge inn i en annen nettleser.
+
+ENDRE INNSTILLINGER
+    nano .env
+    sudo docker compose up -d   (tar i bruk endringene)
+
+TESTE
+    Sett FAKE_DATE=2026-12-24T09:00 i .env og kjør sudo docker compose up -d.
+    Før start: fjern FAKE_DATE og slett testdataene:
+        sudo docker compose down
+        sudo rm -f data/julekalender.db*
+        sudo docker compose up -d
+
+OPPDATERE
+    Pakk ut den nye pakken OVER denne mappa og kjør sudo ./install.sh igjen.
+    .env, databasen og kalendere som finnes beholdes. Databasen kopieres til
+    data/backup/ før ny versjon starter.
+
+PÅ INTERNETT (valgfritt, uten å åpne porter)
+    1. Lag en gratis Cloudflare-konto, legg til domenet ditt og lag en tunnel
+       under Zero Trust → Networks → Tunnels. Velg Docker og kopier tokenet.
+    2. Legg til «Public hostname»: ditt.domene.no → http://nissejakten:8000
+    3. I .env:
+         COMPOSE_PROFILES=tunnel
+         TUNNEL_TOKEN=<tokenet>
+         TRUST_PROXY=cloudflare
+         SECURE_COOKIES=true
+         BIND_IP=127.0.0.1
+    4. sudo docker compose up -d
+    Tips: beskytt /admin med Cloudflare Access (Zero Trust → Access → Applications).
+
+SIKKERHETSKOPI
+    Kopier mappa data/ – den inneholder alt (database, kalendere, bilder).
