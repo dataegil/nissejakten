@@ -346,6 +346,11 @@
 
   window.RetroMap = {
     MAX_ZOOM,
+    PALETTE,
+    // Bare stedsnavnene (brukes også oppå osm-kartet)
+    addLabels(map) {
+      return new Labels().addTo(map);
+    },
     add(map, opts) {
       new RetroTiles({ pixel: Math.max(1, opts.pixel || 2), attribution: "Natural Earth" }).addTo(map);
       if (opts.labels !== false) new Labels().addTo(map);

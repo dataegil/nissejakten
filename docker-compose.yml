@@ -1,5 +1,5 @@
 # Utvikling på egen maskin:  cp .env.example .env && docker compose up -d --build
-# Kalenderne ligger i data/kalendere/ (utenfor git). Drift: se deploy/pi/ og deploy/ubuntu/.
+# Kalenderne ligger i data/kalendere/ (utenfor git). Drift: se deploy/online/ (på nett) og deploy/offline/ (egen server).
 services:
   julekalender:
     build: .
@@ -12,3 +12,5 @@ services:
         required: false
     volumes:
       - ./data:/data
+      # Kartstil, JS og CSS rett fra mappa: endringer vises uten ny bygging
+      - ./static:/app/static:ro

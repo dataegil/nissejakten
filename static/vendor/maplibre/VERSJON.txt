@@ -1,0 +1,3 @@
+maplibre-gl 5.24.1 (BSD-3, LICENSE.txt)
+@maplibre/maplibre-gl-leaflet 0.1.4 (ISC, LICENSE-leaflet-maplibre-gl.txt)
+Hentet fra npm. Bare CSP-bygget brukes (ingen eval, worker fra egen server).

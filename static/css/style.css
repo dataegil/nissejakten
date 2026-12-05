@@ -363,3 +363,7 @@ h2 { font-size: 16px; color: var(--yellow); margin: 0 0 16px; }
 }
 .login .tab.active { color: var(--yellow); border-color: var(--yellow); background: var(--bg); }
 .login [hidden] { display: none; }
+
+/* osm-kartet: MapLibre tegner i lav oppløsning, og pikslene skal forbli harde */
+.leaflet-container canvas.osm-canvas,
+.leaflet-container canvas.osm-quantized { image-rendering: pixelated; }

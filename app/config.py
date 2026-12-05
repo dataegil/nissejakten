@@ -39,11 +39,21 @@ DEFAULT_PERFECT_KM = float(_env("DEFAULT_PERFECT_KM", "5"))
 
 # Kart (standard for kalendere som ikke setter noe selv)
 MAP_LABELS = _bool("MAP_LABELS")                       # standard: uten stedsnavn
-PIXEL_SCALE = int(_env("PIXEL_SCALE", "2"))            # 1 = skarpt, 2/4 = pikselert
+PIXEL_SCALE = int(_env("PIXEL_SCALE", "2"))            # retrokartet: 1 = skarpt, 2/4 = pikselert
+OSM_PIXEL_SCALE = int(_env("OSM_PIXEL_SCALE", "1"))    # osm-kartet: 1 = skarpt (palett gir likevel 8-bit-farger)
 MAP_CENTER = _float_list(_env("MAP_CENTER", "35,10"))
 MAP_ZOOM = int(_env("MAP_ZOOM", "2"))
 MAP_MIN_ZOOM = int(_env("MAP_MIN_ZOOM", "2"))
-MAP_MAX_ZOOM = int(_env("MAP_MAX_ZOOM", "10"))
+MAP_MAX_ZOOM = int(_env("MAP_MAX_ZOOM", "10"))                # retrokartet går ikke lenger enn 10
+OSM_MAX_ZOOM = int(_env("OSM_MAX_ZOOM", "16"))
+MAP_MODE = (_env("MAP_MODE", "retro") or "retro").lower()  # retro | osm
+MAP_QUANTIZE = _bool("MAP_QUANTIZE", "true")            # osm: bare palettfarger (8-bit)
+# Vektorfliser i OpenMapTiles-skjema til osm-kartet: TileJSON-URL eller …/{z}/{x}/{y}.pbf.
+# Tom = osm-kartet er av, og alle kalendere bruker retrokartet.
+OPENFREEMAP_URL = "https://tiles.openfreemap.org/planet"
+TILE_URL = os.environ.get("TILE_URL", OPENFREEMAP_URL).strip()
+# Egen kartstil uten ny bygging: DATA_DIR/kartstil/nissestil.json brukes hvis den finnes
+STYLE_OVERRIDE_DIR = os.path.join(DATA_DIR, "kartstil")
 
 # Admin
 ADMIN_TOKEN = _env("ADMIN_TOKEN")                      # passord til /admin (tom = admin av)

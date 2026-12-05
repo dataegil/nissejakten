@@ -32,10 +32,15 @@ active: true
 
 # Kartet
 map:
-  mode: retro        # innebygd 8-bit retrokart (virker uten internett)
+  # retro = innebygd 8-bit retrokart (virker uten internett)
+  # osm   = detaljert OSM-kart med nissestil (fliser fra TILE_URL i .env)
+  mode: retro
   labels: false      # stedsnavn i kartet (true gjør oppgavene lettere)
-  pixel_scale: 2     # 1 = skarpt, 2 = pikselert, 4 = veldig pikselert
+  # pixel_scale: 2   # 1 = skarpt, 2 = pikselert, 4 = veldig pikselert
+  #                  # (standard: PIXEL_SCALE for retro, OSM_PIXEL_SCALE for osm)
+  # quantize: true   # osm: bare palettfarger, harde 8-bit-kanter
+  # tiles: "http://kartserver:8081/data/v3.json"   # osm: egen fliskilde for denne kalenderen
   # center: [35, 10] # startvisning [lat, lng]
   # zoom: 2
   # min_zoom: 2
-  # max_zoom: 10
+  # max_zoom: 10    # retro går til 10, osm til 18

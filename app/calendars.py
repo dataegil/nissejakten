@@ -13,6 +13,7 @@ import os
 import re
 import threading
 import time
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -26,6 +27,8 @@ CALENDAR_FILE = "kalender.yaml"
 TASKS_FILE = "oppgaver.yaml"
 IMAGES_DIR = "bilder"
 SCAN_INTERVAL = 2.0  # sekunder mellom hver sjekk av mappa
+MAP_MODES = ("retro", "osm")
+TILE_URL_RE = re.compile(r"^https?://[^\s/\"'<>]+(/\S*)?$")
 
 
 def normalize_code(value):
@@ -100,19 +103,48 @@ class Calendar:
         self.unlock_hour = num(raw.get("unlock_hour"), None, int, 0, 23, "unlock_hour")
         self.year = num(raw.get("year"), None, int, 2000, 2100, "year")
         labels = m.get("labels")
+        quantize = m.get("quantize")
+        mode = str(m.get("mode") or config.MAP_MODE).strip().lower()
+        if mode not in MAP_MODES:
+            errors.append(f"map.mode «{mode}» finnes ikke (bruk {' eller '.join(MAP_MODES)})")
+            mode = "retro"
+        tiles = str(m.get("tiles") or "").strip()
+        if tiles and not TILE_URL_RE.match(tiles):
+            errors.append("map.tiles må være en http(s)-adresse")
+            tiles = ""
+        self.tile_url = tiles or config.TILE_URL
+        if self.tile_url and not TILE_URL_RE.match(self.tile_url):
+            errors.append("TILE_URL i .env må være en http(s)-adresse")
+            self.tile_url = ""
+        if mode == "osm" and not self.tile_url:
+            errors.append("map.mode er osm, men ingen fliskilde er satt (TILE_URL i .env eller "
+                          "map.tiles). Bruker retrokartet.")
+            mode = "retro"
         self.map = {
-            "mode": str(m.get("mode") or "retro"),
+            "mode": mode,
             "labels": config.MAP_LABELS if labels is None else bool(labels),
-            "pixel_scale": num(m.get("pixel_scale"), config.PIXEL_SCALE, int, 1, 8, "map.pixel_scale"),
+            "quantize": config.MAP_QUANTIZE if quantize is None else bool(quantize),
+            "pixel_scale": num(m.get("pixel_scale"),
+                               config.OSM_PIXEL_SCALE if mode == "osm" else config.PIXEL_SCALE,
+                               int, 1, 8, "map.pixel_scale"),
             "center": center or config.MAP_CENTER,
             "zoom": num(m.get("zoom"), config.MAP_ZOOM, int, 0, 20, "map.zoom"),
             "min_zoom": num(m.get("min_zoom"), config.MAP_MIN_ZOOM, int, 0, 20, "map.min_zoom"),
-            "max_zoom": num(m.get("max_zoom"), config.MAP_MAX_ZOOM, int, 0, 20, "map.max_zoom"),
+            "max_zoom": num(m.get("max_zoom"),
+                            config.OSM_MAX_ZOOM if mode == "osm" else config.MAP_MAX_ZOOM,
+                            int, 0, 20, "map.max_zoom"),
         }
-        if self.map["mode"] != "retro":
-            errors.append(f"map.mode «{self.map['mode']}» finnes ikke ennå (bruk retro)")
-            self.map["mode"] = "retro"
+        if mode == "osm":
+            self.map["style_url"] = f"/kartstil/{self.id}/style.json"
+            self.map["openfreemap"] = self.tile_url.startswith(config.OPENFREEMAP_URL)
         self.errors = [f"kalender.yaml: {e}" for e in errors]
+
+    def tile_origin(self):
+        """Opphavet (scheme://host[:port]) til fliskilden, for CSP. None når kalenderen er retro."""
+        if self.map["mode"] != "osm":
+            return None
+        p = urlsplit(self.tile_url)
+        return f"{p.scheme}://{p.netloc}"
 
     # ---------------------------------------------------------- utdata
 
@@ -198,3 +230,7 @@ class CalendarStore:
         """Kalenderen man kan bli med i uten kode: bare hvis nøyaktig én aktiv kalender mangler kode."""
         open_cals = [c for c in self.all().values() if c.active and not c.code]
         return open_cals[0] if len(open_cals) == 1 else None
+
+    def tile_origins(self):
+        """Opphavene til alle fliskilder som brukes av en kalender (til CSP)."""
+        return sorted({o for c in self.all().values() if (o := c.tile_origin())})

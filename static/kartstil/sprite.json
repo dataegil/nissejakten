@@ -1,0 +1,44 @@
+{
+ "snow-25": {
+  "x": 0,
+  "y": 0,
+  "width": 4,
+  "height": 4,
+  "pixelRatio": 1
+ },
+ "snow-50": {
+  "x": 5,
+  "y": 0,
+  "width": 4,
+  "height": 4,
+  "pixelRatio": 1
+ },
+ "snow-75": {
+  "x": 10,
+  "y": 0,
+  "width": 4,
+  "height": 4,
+  "pixelRatio": 1
+ },
+ "urban": {
+  "x": 15,
+  "y": 0,
+  "width": 4,
+  "height": 4,
+  "pixelRatio": 1
+ },
+ "trees": {
+  "x": 20,
+  "y": 0,
+  "width": 16,
+  "height": 16,
+  "pixelRatio": 1
+ },
+ "waves": {
+  "x": 37,
+  "y": 0,
+  "width": 16,
+  "height": 16,
+  "pixelRatio": 1
+ }
+}
