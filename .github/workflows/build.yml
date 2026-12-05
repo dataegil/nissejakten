@@ -1,6 +1,6 @@
 # Tester, ser etter hemmeligheter og bygger Docker-image (amd64 + arm64) til GitHub Container Registry.
-#   push til main      -> ghcr.io/<eier>/nissejakten:main   (demo på Pi-en henter denne)
-#   tag v1.2.3         -> :1.2.3, :1.2 og :latest              (prod: ./oppdater.sh prod 1.2.3)
+#   push til main      -> ghcr.io/<eier>/nissejakten:main   (demo i online-versjonen henter denne)
+#   tag v1.2.3         -> :1.2.3, :1.2 og :latest              (online prod: ./oppdater.sh prod 1.2.3)
 name: bygg
 
 on:

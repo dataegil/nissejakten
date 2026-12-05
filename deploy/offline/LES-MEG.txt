@@ -1,8 +1,10 @@
-NISSEJAKTEN – installasjon på Ubuntu
-====================================
+NISSEJAKTEN – offline-versjon: drift kalenderen på din egen server
+==================================================================
 
-Virker på alle Ubuntu-servere (amd64 eller arm64, med eller uten internett).
-Krever bare Docker:
+Denne pakken inneholder alt som trengs: Docker-imaget, kalenderne og
+installasjonsskriptet. Serveren trenger IKKE internett, og oppgavene dine
+forlater aldri maskinen. Virker på Ubuntu/Debian (amd64 eller arm64,
+f.eks. en Raspberry Pi). Krever bare Docker:
     sudo apt update && sudo apt install -y docker.io docker-compose-v2
 
 INSTALLERE
@@ -29,6 +31,16 @@ GODKJENNE SPILLERE
     Nye kontoer må godkjennes i /admin før de kan spille.
     Spilleren får en personlig kode på skjermen og viser den til deg.
     Med navn + personlig kode kan spilleren logge inn i en annen nettleser.
+
+DETALJERT KART (valgfritt)
+    Standard er det innebygde retrokartet, som virker uten noe ekstra.
+    Har dere en tileserver med OpenStreetMap-fliser (OpenMapTiles-skjema,
+    f.eks. tileserver-gl), kan dere bruke et detaljert kart med nissestil:
+        I .env:   TILE_URL=http://kartserver:8081/data/v3.json
+                  MAP_MODE=osm        (eller map: {mode: osm} i kalender.yaml)
+    Stilen følger med i pakken. Bare flisene hentes fra tileserveren.
+    Svarer ikke tileserveren, brukes retrokartet automatisk.
+    Egen stil: legg en nissestil.json i data/kartstil/ (se /admin/kartlab).
 
 ENDRE INNSTILLINGER
     nano .env

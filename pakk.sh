@@ -1,5 +1,6 @@
 #!/bin/sh
-# Pakker Nissejakten for installasjon på en Ubuntu-server (med eller uten internett).
+# Lager offline-versjonen: en pakke med Docker-image, kalendere og install.sh som hvem som
+# helst kan installere på sin egen server (Ubuntu/Debian, uten internett).
 #
 #   ./pakk.sh                                  med eksempelkalenderen
 #   ./pakk.sh data/kalendere/ow-oppgaver       med én kalender
@@ -21,7 +22,7 @@ while [ $# -gt 0 ]; do
     --arm64) PLATFORM=linux/arm64 ;;
     --amd64) PLATFORM=linux/amd64 ;;
     --navn) shift; NAVN=$1 ;;
-    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Ukjent valg: $1  (se ./pakk.sh --help)"; exit 1 ;;
     *) CALS="$CALS ${1%/}" ;;
   esac
@@ -78,8 +79,8 @@ done
 
 echo "==> Lagrer image ..."
 docker save nissejakten:latest | gzip > "$OUT/nissejakten-image.tar.gz"
-cp deploy/ubuntu/compose.yml deploy/ubuntu/install.sh deploy/ubuntu/LES-MEG.txt "$OUT/"
-cp deploy/ubuntu/.env.example "$OUT/.env.example"
+cp deploy/offline/compose.yml deploy/offline/install.sh deploy/offline/LES-MEG.txt "$OUT/"
+cp deploy/offline/.env.example "$OUT/.env.example"
 chmod +x "$OUT/install.sh"
 
 cat > "$OUT/PAKKE-INFO.txt" <<INFO

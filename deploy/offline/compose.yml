@@ -1,4 +1,4 @@
-# Nissejakten på en Ubuntu-server. Bruker ferdig image (nissejakten:latest, lastet inn av install.sh).
+# Nissejakten offline: kjører på din egen server. Bruker imaget fra pakken (nissejakten:latest, lastet inn av install.sh).
 # Innstillinger: .env   Kalendere: data/kalendere/<id>/
 services:
   nissejakten:

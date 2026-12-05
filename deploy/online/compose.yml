@@ -1,5 +1,5 @@
-# Nissejakten på Raspberry Pi: prod + demo bak Cloudflare Tunnel.
-# Ligger i /srv/nissejakten/ på Pi-en. Se LES-MEG-PI.md.
+# Nissejakten online: prod + demo bak Cloudflare Tunnel, image fra ghcr.io.
+# Ligger i /srv/nissejakten/ på serveren (f.eks. en Raspberry Pi). Se LES-MEG.md.
 #
 #   prod  -> https://<domene>        (fast versjon: PROD_TAG i .env)
 #   demo  -> https://demo.<domene>   (siste fra main, oppdateres automatisk)

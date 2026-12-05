@@ -37,7 +37,7 @@ else
   echo "Beholder eksisterende .env"
 fi
 case "$(grep -E '^ADMIN_TOKEN=' .env | cut -d= -f2- | tr -d ' "')" in
-  ""|hemmelig) echo "ADVARSEL: ADMIN_TOKEN i .env er tomt eller «hemmelig». Admin-siden er da AV." ;;
+  "") echo "ADVARSEL: ADMIN_TOKEN i .env er tomt. Admin-siden er da AV." ;;
 esac
 
 mkdir -p data/kalendere

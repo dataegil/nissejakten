@@ -5,10 +5,11 @@ import math
 import os
 import re
 import sqlite3
+from urllib.parse import urlsplit
 
 from flask import Flask, abort, jsonify, make_response, redirect, request, send_from_directory
 
-from . import config, db, game
+from . import config, db, game, kartstil
 from .calendars import CalendarStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -24,11 +25,10 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
-    "Content-Security-Policy": (
-        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
-        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
-    ),
 }
+CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+       "connect-src 'self'{tiles}; worker-src 'self' blob:; "
+       "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def create_app():
     if config.AUTO_VERIFY:
         log.warning("AUTO_VERIFY er på – nye spillere godkjennes automatisk. Kun for testing!")
     if not admin_enabled():
-        log.warning("Admin er av: sett et eget ADMIN_TOKEN i .env (ikke «hemmelig»).")
+        log.warning("Admin er av: sett ADMIN_TOKEN i .env.")
     if config.TRUST_PROXY not in ("", "cloudflare"):
         log.warning("Ukjent TRUST_PROXY=%s – bruker tilkoblingens IP.", config.TRUST_PROXY)
 
@@ -120,6 +120,13 @@ def create_app():
         if request.method == "POST" and not request.is_json:
             fail(400, "Forventet JSON.")
 
+    def csp():
+        # Kartflisene hentes direkte fra fliskildene (OpenFreeMap / egen tileserver)
+        origins = set(calendars.tile_origins())
+        if config.TILE_URL:
+            origins.add(origin_of(config.TILE_URL))
+        return CSP.format(tiles="".join(f" {o}" for o in sorted(origins) if o))
+
     def calendar_info(cal):
         year = game.season_year(cal)
         return cal.public() | {
@@ -155,6 +162,7 @@ def create_app():
     def security_headers(resp):
         for name, value in SECURITY_HEADERS.items():
             resp.headers.setdefault(name, value)
+        resp.headers.setdefault("Content-Security-Policy", csp())
         if config.SECURE_COOKIES:
             resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if request.path.startswith("/api/"):
@@ -221,6 +229,73 @@ def create_app():
         resp.headers["Content-Encoding"] = "gzip"
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
+
+    @app.get("/kartstil/<cal_id>/style.json")
+    def map_style(cal_id):
+        # «_» = standardkilden (TILE_URL), bare for kartlab i admin
+        if cal_id == "_":
+            if not is_admin() or not config.TILE_URL:
+                abort(404)
+            tile_url, labels = config.TILE_URL, request.args.get("labels") == "1"
+        else:
+            cal = calendars.get(cal_id)
+            if cal is None or cal.map["mode"] != "osm":
+                abort(404)
+            tile_url, labels = cal.tile_url, cal.map["labels"]
+        try:
+            style = kartstil.render_style(tile_url, labels)
+        except (OSError, ValueError) as exc:
+            log.error("Kartstilen kan ikke leses: %s", exc)
+            fail(500, "Kartstilen kan ikke leses.")
+        resp = jsonify(style)
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/kartstil/sprite-p<int:scale>.json")
+    @app.get("/kartstil/sprite-p<int:scale>@2x.json")
+    def map_sprite_json(scale):
+        if not 1 <= scale <= 8:
+            abort(404)
+        try:
+            resp = jsonify(kartstil.sprite_json(scale))
+        except (OSError, ValueError):
+            abort(404)
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/kartstil/sprite-p<int:scale>.png")
+    @app.get("/kartstil/sprite-p<int:scale>@2x.png")
+    def map_sprite_png(scale):
+        try:
+            resp = send_from_directory(kartstil.sprite_png_dir(), "sprite.png")
+        except FileNotFoundError:
+            abort(404)
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @app.get("/kartstil/<path:path>")
+    def map_style_files(path):
+        # Sprites og glyfer: fra DATA_DIR/kartstil/ hvis de finnes der, ellers de innebygde
+        for d in kartstil.style_dirs():
+            if os.path.isfile(os.path.join(d, path)):
+                resp = send_from_directory(d, path)
+                resp.headers["Cache-Control"] = "public, max-age=3600"
+                return resp
+        abort(404)
+
+    @app.get("/admin/kartlab")
+    def kartlab_page():
+        if not is_admin():
+            return redirect("/admin", 303)
+        resp = send_from_directory(ADMIN_DIR, "kartlab.html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
+    @app.get("/admin/kartlab.js")
+    def kartlab_script():
+        if not is_admin():
+            abort(404)
+        return send_from_directory(ADMIN_DIR, "kartlab.js")
 
     @app.get("/bilder/<cal_id>/<path:path>")
     def images(cal_id, path):
@@ -427,6 +502,17 @@ def create_app():
 
     # ------------------------------------------------------------ admin
 
+    @app.get("/api/admin/kartlab")
+    def api_admin_kartlab():
+        require_admin()
+        cals = [{"id": c.id, "title": c.title, "map": c.map} for c in calendars.all().values()]
+        return jsonify({
+            "standard": bool(config.TILE_URL),
+            "openfreemap": config.TILE_URL.startswith(config.OPENFREEMAP_URL),
+            "defaults": {"osm_pixel_scale": config.OSM_PIXEL_SCALE, "quantize": config.MAP_QUANTIZE},
+            "calendars": cals,
+        })
+
     @app.get("/api/admin/overview")
     def api_admin_overview():
         require_admin()
@@ -525,8 +611,13 @@ def create_app():
     return app
 
 
+def origin_of(url):
+    p = urlsplit(url)
+    return f"{p.scheme}://{p.netloc}" if p.scheme in ("http", "https") and p.netloc else None
+
+
 def admin_enabled():
-    return bool(config.ADMIN_TOKEN) and config.ADMIN_TOKEN != "hemmelig"
+    return bool(config.ADMIN_TOKEN)
 
 
 def admin_session():

@@ -1,4 +1,13 @@
-# Nissejakten på Raspberry Pi: hjemmehosting med Cloudflare Tunnel
+# Nissejakten online: hosting på nett med flere kalendere
+
+Online-versjonen er for deg som drifter Nissejakten på internett for flere grupper:
+jobben, familien, vennegjengen. Hver gruppe har sin kalender med egen kalenderkode.
+Nye versjoner hentes rett fra GitHub, og en demo-instans kjører ved siden av prod.
+(Skal noen andre drifte en kalender selv, på egen server og uten internett, bruker de
+offline-versjonen i `deploy/offline/`.)
+
+Oppskriften bruker en **Raspberry Pi hjemme**, men alt etter steg 2 virker likt på
+enhver Linux-server med Docker (VPS, gammel PC, NAS).
 
 Målet er at kalenderne skal nås fra internett på `https://<domene>` (prod) og
 `https://demo.<domene>` (test), **uten å åpne en eneste port i ruteren**.
@@ -141,7 +150,7 @@ Fra Macen, i kildekodemappa:
 
 ```bash
 ssh pi 'sudo mkdir -p /srv/nissejakten && sudo chown pi:pi /srv/nissejakten'
-scp -r deploy/pi/* pi:/srv/nissejakten/
+scp -r deploy/online/* pi:/srv/nissejakten/
 ```
 
 På Pi-en:
@@ -192,6 +201,7 @@ docker compose logs -f prod     # klient-IP-ene skal være ekte, ikke 172.x
 |---|---|
 | Redigere oppgaver | VS Code Remote-SSH → `/srv/nissejakten/prod/kalendere/<id>/oppgaver.yaml`. Endringer leses automatisk. |
 | Ny kalender | Kopier en kalendermappe, gi mappa et nytt navn og sett ny `title` og `code` i `kalender.yaml` |
+| Detaljert kart | `map: {mode: osm}` i `kalender.yaml`. Flisene kommer fra OpenFreeMap (gratis, ingen nøkkel), ikke fra Pi-en. Se på utseendet i `https://<domene>/admin/kartlab`. |
 | Godkjenne spillere | `https://<domene>/admin` → velg kalender → GODKJENN |
 | Ny versjon i prod | Test på demo først. Deretter `git tag v0.2.0 && git push --tags` og på Pi-en `./oppdater.sh prod 0.2.0` |
 | Rulle tilbake | `./oppdater.sh prod 0.1.0` |
