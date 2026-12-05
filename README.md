@@ -23,8 +23,8 @@ data/                lokal datamappe (IKKE i git): julekalender.db + kalendere/<
 ```
 
 > ⚠️ **Oppgavene inneholder fasiten.** Ekte kalendere ligger i `data/kalendere/` eller på
-> serveren, aldri i dette repoet. `.gitignore` stopper `data/`, `*.db` og `.env`, og CI
-> kjører gitleaks. Bare `eksempel/` er offentlig.
+> serveren, aldri i dette repoet, selv om repoet er privat. `.gitignore` stopper `data/`,
+> `*.db` og `.env`, og CI kjører gitleaks. Bare `eksempel/` ligger i git.
 
 ## Kalendere
 
@@ -84,11 +84,29 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/pytest                     # testene
 ```
 
+## Git og versjoner
+
+Repoet ligger privat på https://github.com/njord123/nissejakten. Hver push bygger
+imaget `ghcr.io/njord123/nissejakten` (privat) med GitHub Actions
+(`.github/workflows/build.yml`): tester, gitleaks og bygg for amd64 og arm64.
+
+| Hva | Kommando | Resultat |
+|---|---|---|
+| Se hva som er endret | `git status` og `git diff` | |
+| Lagre en endring | `git add -A && git commit -m "Hva og hvorfor"` | lokalt punkt i historikken |
+| Sende til GitHub | `git push` | image `:main`, som demo på Pi-en henter automatisk |
+| Ny versjon til prod | `git tag -a v0.2.0 -m "Beskrivelse" && git push origin v0.2.0` | image `:0.2.0`, deretter `./oppdater.sh prod 0.2.0` på Pi-en |
+| Følge bygget | `gh run list` og `gh run watch` | |
+| Angre ucommittet endring | `git restore <fil>` | |
+
+Commitene bruker GitHubs noreply-adresse (satt med `git config user.email` bare for dette
+repoet), så ingen privat e-post havner i historikken.
+
 ## Drift
 
 | Hvor | Hvordan |
 |---|---|
-| **Raspberry Pi hjemme, på internett** | [`deploy/pi/LES-MEG-PI.md`](deploy/pi/LES-MEG-PI.md): prod og demo bak Cloudflare Tunnel, uten åpne porter. Imagene bygges av GitHub Actions (`:main` til demo, `vX.Y.Z` til prod). |
+| **Raspberry Pi hjemme, på internett** | [`deploy/pi/LES-MEG-PI.md`](deploy/pi/LES-MEG-PI.md): prod og demo bak Cloudflare Tunnel, uten åpne porter. Imagene bygges av GitHub Actions (`:main` til demo, `vX.Y.Z` til prod). Pi-en må logge inn på ghcr.io fordi imaget er privat. |
 | **Ubuntu-server, med eller uten internett** | `./pakk.sh [--arm64] data/kalendere/a data/kalendere/b` lager `dist/nissejakten-<navn>.tar.gz` med image, kalendere og `install.sh`. På serveren: `tar xzf … && cd nissejakten && sudo ./install.sh`. Se `deploy/ubuntu/LES-MEG.txt`. |
 
 ## Sikkerhet

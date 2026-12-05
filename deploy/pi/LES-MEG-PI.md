@@ -116,19 +116,24 @@ engangskode sendt til e-posten din.
 
 ## 4. GitHub og image
 
-1. Lag et **offentlig** repo på GitHub og push koden. Se README om hva som
-   aldri skal i git.
-2. GitHub Actions (`.github/workflows/build.yml`) bygger imaget for arm64 og amd64 og
-   legger det i `ghcr.io/<bruker>/nissejakten`:
-   - push til `main` gir `:main` (demo)
-   - taggen `v0.1.0` gir `:0.1.0` (prod)
-3. Første gang: gå til GitHub → profilen din → *Packages → nissejakten → Package settings*
-   og sett *visibility* til **Public**, så Pi-en kan hente imaget uten innlogging.
-   Koden er åpen uansett.
+Koden ligger i det **private** repoet https://github.com/njord123/nissejakten.
+GitHub Actions (`.github/workflows/build.yml`) bygger imaget for arm64 og amd64 og
+legger det i `ghcr.io/njord123/nissejakten`. Imaget er også privat.
 
-```bash
-git tag v0.1.0 && git push origin main --tags
-```
+- push til `main` gir `:main` (demo)
+- taggen `v0.1.0` gir `:0.1.0` (prod)
+
+Fordi imaget er privat, må Pi-en logge inn på ghcr.io én gang:
+
+1. På github.com: *Settings → Developer settings → Personal access tokens → Tokens (classic)
+   → Generate new token (classic)*. Gi det navnet `nissepi-ghcr` og huk av **bare**
+   `read:packages`. Velg en utløpsdato, f.eks. 1 år, og kopier tokenet.
+2. På Pi-en (limer inn tokenet når den spør om passord):
+   ```bash
+   docker login ghcr.io -u njord123
+   ```
+   Innloggingen lagres i `~/.docker/config.json` for brukeren `pi`. Tokenet kan bare lese images.
+   Når det utløper, lager du et nytt og kjører `docker login` igjen.
 
 ## 5. Installere på Pi-en
 
@@ -145,7 +150,7 @@ På Pi-en:
 cd /srv/nissejakten
 cp env.example .env && cp prod.env.example prod.env && cp demo.env.example demo.env
 chmod 600 .env prod.env demo.env
-nano .env        # IMAGE, PROD_TAG og TUNNEL_TOKEN
+nano .env        # IMAGE=ghcr.io/njord123/nissejakten, PROD_TAG og TUNNEL_TOKEN
 nano prod.env    # ADMIN_TOKEN: lag med  openssl rand -base64 18
 nano demo.env    # ADMIN_TOKEN: et ANNET passord
 mkdir -p prod/kalendere demo/kalendere backup
@@ -193,8 +198,8 @@ docker compose logs -f prod     # klient-IP-ene skal være ekte, ikke 172.x
 | Backup | Ligger i `backup/` (14 dager). Kopier gjerne til Macen av og til: `rsync -av pi:/srv/nissejakten/backup/ ~/nissejakten-backup/` |
 | Logger | `docker compose logs --tail 100 prod` |
 
-**Kalenderne i git?** Oppgavene inneholder fasiten og skal **aldri** i det offentlige
-repoet. Vil du ha historikk, lag et eget **privat** repo for `kalendere/`.
+**Kalenderne i git?** Oppgavene inneholder fasiten og skal **aldri** i kode-repoet,
+heller ikke når det er privat. Vil du ha historikk, lag et eget **privat** repo for `kalendere/`.
 
 ## Ruter (valgfritt)
 
