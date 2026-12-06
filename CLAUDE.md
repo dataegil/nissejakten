@@ -22,7 +22,9 @@ Denne delen holder Claude oppdatert når brukeren sier hvordan de vil ha det.
 - **README beskriver det som finnes nå. PLAN.md beskriver veien videre.** Ikke skriv om
   ting i README som ikke er i drift. Kryss av og oppdater PLAN.md når noe blir ferdig.
 - **Hold dokumentasjonen oppdatert** når noe endres: README.md, PLAN.md,
-  deploy/online/LES-MEG.md, deploy/offline/LES-MEG.txt og docs/.
+  deploy/LES-MEG.md og docs/.
+- **Vi er i utviklingsmodus.** Ingenting er i produksjon eller må vernes ennå. Ikke lag
+  overgangsløsninger eller migrering for gamle oppsett; endre heller rett fram.
 
 ## Hemmeligheter og fasit
 
@@ -37,11 +39,12 @@ Denne delen holder Claude oppdatert når brukeren sier hvordan de vil ha det.
 - **Her:** dev-container med brannmur. Nettsteder som ikke står i
   `.devcontainer/init-firewall.sh`, er stengt. Docker finnes ikke her: `docker compose`,
   `forhandsvis.sh` og `pakk.sh` kjører brukeren på Macen.
-- **Online:** Pi-en på hjemmenettet gjør `git clone`, og `deploy/online/oppdater.sh` henter,
-  bygger og starter med rot-`docker-compose.yml`. Ingen tunnel, ikke på internett (ennå).
-- **Offline:** `pakk.sh` lager en pakke med image og kalendere. Den må alltid kunne kjøre
-  på en vanlig Ubuntu-server (amd64/arm64) uten internett.
+- **Én driftsversjon** i `deploy/`, med samme mappeoppsett, `docker-compose.yml` og `.env`
+  overalt. To måter å få den inn på en server:
+  - med git: `git clone`, og `deploy/oppdater.sh` henter, bygger imaget `nissejakten:lokal` og starter.
+  - med pakke: `pakk.sh` lager en pakke med image og kalendere, og `deploy/install.sh` installerer.
+    Den må alltid kunne kjøre på en vanlig Ubuntu-server (amd64/arm64) uten internett.
+- Kjører på det lokale nettet. Ingen tunnel og ikke på internett (ennå, se PLAN.md).
 - Tester: `pytest -q`. Appen: `./utvikle.sh` (port 8080).
 - Kartet kan sjekkes med Playwright og Chromium i headless-modus
   (`executable_path="/usr/bin/chromium"`). Lag testdata i en egen mappe, ikke i `data/`.
-- Ingen bakoverkompatibilitet med gamle installasjoner trengs.

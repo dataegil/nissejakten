@@ -17,7 +17,7 @@ Git holder styr på alle versjoner av koden. Her er det du trenger, forklart enk
   notatlapp. Ingenting sendes noe sted.
 - **Push** = send commitene dine opp til GitHub. Først nå kan Pi-en hente dem.
 - **Pull** = hent nye commiter fra GitHub. Det gjør `oppdater.sh` på Pi-en for deg.
-- **Tagg** = en navnelapp på én bestemt commit, f.eks. `v0.3.0`. Den endrer ingenting,
+- **Tagg** = en navnelapp på én bestemt commit, f.eks. `v0.4.0`. Den endrer ingenting,
   men gjør det lett å finne tilbake: «versjonen som virket i desember».
 
 Pi-en kjører det som ligger i `main` på GitHub. Så: **det du pusher, havner på Pi-en
@@ -34,7 +34,7 @@ git commit -m "Kort beskrivelse av hva og hvorfor"   # 5. lagre punktet
 git push                   # 6. send til GitHub
 ```
 
-Deretter på Pi-en: `./deploy/online/oppdater.sh`.
+Deretter på Pi-en: `./deploy/oppdater.sh`.
 
 **Tips:** I VS Code viser *Source Control*-panelet (ikonet med grener til venstre)
 akkurat det samme som `git status` og `git diff`, med farger. Klikk på en fil for å
@@ -58,16 +58,16 @@ krysset for å se hva. Fra terminalen: `gh run list`.
 Lag en tagg når noe virker bra og du vil kunne komme tilbake til det:
 
 ```bash
-git tag -a v0.3.0 -m "Hva som er nytt"   # lag navnelappen på siste commit
-git push origin v0.3.0                   # send den til GitHub
+git tag -a v0.4.0 -m "Hva som er nytt"   # lag navnelappen på siste commit
+git push origin v0.4.0                   # send den til GitHub
 git tag                                  # se alle taggene
 ```
 
 Nummereringen er fri, men en vanlig regel: øk det siste tallet for små fikser
-(`v0.3.1`), det midterste for nye ting (`v0.4.0`).
+(`v0.4.1`), det midterste for nye ting (`v0.5.0`).
 
-Gå tilbake på Pi-en: `./deploy/online/oppdater.sh v0.3.0` (fungerer for v0.3.0 og nyere).
-Tilbake til nyeste igjen: `./deploy/online/oppdater.sh`.
+Gå tilbake på Pi-en: `./deploy/oppdater.sh v0.4.0` (fungerer for v0.4.0 og nyere).
+Tilbake til nyeste igjen: `./deploy/oppdater.sh`.
 
 ## Angre
 

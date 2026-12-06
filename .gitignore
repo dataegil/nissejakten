@@ -11,7 +11,7 @@ gamle-v1/
 **/*.db
 **/*.db-*
 
-# Sikkerhetskopier (deploy/online/backup.sh)
+# Sikkerhetskopier (deploy/backup.sh)
 backup/
 
 # Bygg

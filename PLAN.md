@@ -17,20 +17,22 @@ Oppdateres når en fase er ferdig eller planene endres.
 
 ## Fase 2: Drift på hjemmenettet ⏳ pågår
 
+Vi er fortsatt i utviklingsmodus: ingenting er i ekte bruk ennå, så alt kan endres.
 Målet: spillet kjører stabilt på Pi-en, og du kan oppdatere og fikse det selv.
 
-- [x] Ryddet: én måte å kjøre online (git på Pi-en), én måte offline (pakke)
+- [x] Ryddet: én versjon, som installeres med git eller med pakke (`deploy/`)
 - [x] Dokumentasjon på vanlig norsk, og git forklart i `docs/git.md`
-- [ ] Sette opp Pi-en etter `deploy/online/LES-MEG.md`
+- [ ] Sette opp Pi-en med git etter `deploy/LES-MEG.md`
 - [ ] Nattlig backup i crontab på Pi-en
 - [ ] Prøve en hel runde selv: endre noe her → commit → push → `oppdater.sh` på Pi-en
-- [ ] Tagge oppryddingen som `v0.3.0` (den første versjonen `oppdater.sh` kan gå tilbake til)
-- [ ] Prøve å gå tilbake til en tagget versjon med `oppdater.sh v0.3.0`
-- [ ] Lage en offline-pakke og teste den på en annen maskin
+- [ ] Tagge dette som `v0.4.0` (den første versjonen `oppdater.sh` kan gå tilbake til)
+- [ ] Prøve å gå tilbake til en tagget versjon med `oppdater.sh v0.4.0`
+- [ ] Lage en pakke med `pakk.sh` og teste den på en annen maskin
 
 ## Fase 3: På internett (senere, ikke bestemt)
 
-Bare hvis spillere utenfor hjemmenettet skal være med.
+Bare hvis spillere utenfor hjemmenettet skal være med. Legges oppå installasjonen,
+uansett om den er installert med git eller pakke.
 
 - [ ] Domene
 - [ ] Cloudflare Tunnel: gjør Pi-en tilgjengelig uten å åpne porter i ruteren

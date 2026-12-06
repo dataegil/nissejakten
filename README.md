@@ -13,25 +13,20 @@ Hva som er planlagt videre, står i [PLAN.md](PLAN.md).
 
 ## Slik henger det sammen
 
-Koden finnes tre steder, og spillet kan kjøres på to måter:
+Det finnes én versjon av spillet. Den kan installeres på en server på to måter:
+med **git** (maskinen har internett) eller med en **pakke** (maskinen har ikke internett).
+Etterpå er alt likt.
 
 ```
- HER: utvikling og testing          GITHUB                      ONLINE: Pi-en på hjemmenettet
- (dev-container på Macen)  ──push──► privat repo ──git pull────► henter koden og bygger selv
+ HER: utvikling og testing          GITHUB                        SERVER (f.eks. Pi-en)
+ (dev-container på Macen)  ──push──► privat repo ──git clone/pull─► ./deploy/oppdater.sh
           │
-          └── ./pakk.sh ──► nissejakten-<navn>.tar.gz ─────────► OFFLINE: en server uten internett
-                            (programmet + kalenderne i én fil)    (minnepinne, scp …)
+          └── ./pakk.sh ──► nissejakten-<navn>.tar.gz ───────────► sudo ./deploy/install.sh
+                            (appen + kalenderne i én fil)          (maskin uten internett)
 ```
 
-| | Online | Offline |
-|---|---|---|
-| Hvem | du, på din Pi | du eller andre, på egen server |
-| Maskinen trenger | internett og tilgang til GitHub | bare Docker |
-| Får koden ved | `git clone`, oppdaterer med `git pull` | en ferdig pakke du lager på Macen |
-| Kalenderne | kopieres over med `rsync` | følger med i pakken |
-| Oppskrift | [deploy/online/LES-MEG.md](deploy/online/LES-MEG.md) | [deploy/offline/LES-MEG.txt](deploy/offline/LES-MEG.txt) |
-
-Begge kjører på hjemmenettet/det lokale nettet med vanlig `http://<ip>:8080`.
+Spillet kjører på det lokale nettet, på `http://<ip>:8080`.
+Hele oppskriften: [deploy/LES-MEG.md](deploy/LES-MEG.md).
 
 ## Hvor ligger hva
 
@@ -41,14 +36,13 @@ Begge kjører på hjemmenettet/det lokale nettet med vanlig `http://<ip>:8080`.
 | `static/` | det nettleseren får: HTML, CSS, JavaScript, kartdata |
 | `tests/` | automatiske tester |
 | `eksempel/` | en eksempelkalender, som mal |
-| `deploy/online/` | oppskrift og skript for Pi-en |
-| `deploy/offline/` | det som legges i offline-pakken |
+| `deploy/` | oppskrift og skript for å installere, oppdatere og ta backup på en server |
 | `docs/` | [git forklart](docs/git.md), [kartet i detalj](docs/kart.md) |
 | `tools/` | verktøy som lager kartdata, kartmønstre og pikselbilder |
 | `.devcontainer/` | utviklingsmiljøet her |
 | `Dockerfile`, `docker-compose.yml` | hvordan appen bygges og kjøres i Docker |
 | `utvikle.sh` | start appen for utvikling |
-| `forhandsvis.sh`, `pakk.sh` | forhåndsvis én kalender / lag offline-pakke (på Macen) |
+| `forhandsvis.sh`, `pakk.sh` | forhåndsvis én kalender / lag en pakke (på Macen) |
 | `data/` | **ikke i git:** database og dine ekte kalendere |
 | `.env` | **ikke i git:** innstillinger og admin-passord (mal: `.env.example`) |
 
@@ -72,7 +66,7 @@ Det er fire måter å teste på, fra raskest til mest likt det ekte:
 | 1 | dev-containeren | `pytest -q` | automatiske tester, tar et sekund |
 | 2 | dev-containeren | `./utvikle.sh` | appen på http://localhost:8080. Kodeendringer vises med en gang. `Ctrl+C` stopper. |
 | 3 | terminal på Macen | `./forhandsvis.sh data/kalendere/<id>` | én kalender med alle luker åpne på http://localhost:8090. Ingenting lagres. |
-| 4 | terminal på Macen | `docker compose up -d --build` | appen i Docker, nøyaktig som på Pi-en. `docker compose down` stopper. |
+| 4 | terminal på Macen | `docker build -t nissejakten:lokal . && docker compose up -d` | appen i Docker, nøyaktig som på serveren. `docker compose down` stopper. |
 
 Første gang: `cp .env.example .env` og sett `ADMIN_TOKEN`. For å teste alle lukene nå,
 sett `FAKE_DATE=2026-12-24T09:00` i `.env`.
@@ -81,19 +75,6 @@ Docker finnes ikke inne i dev-containeren (det ville gitt tilgang til hele Macen
 så 3 og 4, og `pakk.sh`, kjøres i en vanlig terminal på Macen.
 
 Når noe er klart: commit og push. Se [docs/git.md](docs/git.md).
-
-## Lage offline-pakke
-
-I en vanlig terminal på Macen, med Docker Desktop i gang:
-
-```bash
-./pakk.sh data/kalendere/kontoret                    # for vanlige servere (amd64)
-./pakk.sh --arm64 data/kalendere/kontoret            # for Raspberry Pi
-./pakk.sh --navn familien data/kalendere/a data/kalendere/b   # flere kalendere i én pakke
-```
-
-Pakken havner i `dist/`. Skriptet sjekker kalenderne først og stopper hvis noe er feil.
-Mottakeren følger [deploy/offline/LES-MEG.txt](deploy/offline/LES-MEG.txt), som ligger i pakken.
 
 ## Kalendere
 

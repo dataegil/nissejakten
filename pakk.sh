@@ -1,6 +1,7 @@
 #!/bin/sh
-# Lager offline-versjonen: en pakke med Docker-image, kalendere og install.sh som hvem som
-# helst kan installere på sin egen server (Ubuntu/Debian, uten internett).
+# Lager en pakke med appen (Docker-image), kalendere og installasjonsskript, for en
+# server uten internett (Ubuntu/Debian). Pakken har samme oppsett som en git clone,
+# og mottakeren følger deploy/LES-MEG.md.
 #
 #   ./pakk.sh                                  med eksempelkalenderen
 #   ./pakk.sh data/kalendere/ow-oppgaver       med én kalender
@@ -22,7 +23,7 @@ while [ $# -gt 0 ]; do
     --arm64) PLATFORM=linux/arm64 ;;
     --amd64) PLATFORM=linux/amd64 ;;
     --navn) shift; NAVN=$1 ;;
-    -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) echo "Ukjent valg: $1  (se ./pakk.sh --help)"; exit 1 ;;
     *) CALS="$CALS ${1%/}" ;;
   esac
@@ -49,13 +50,13 @@ mkdir -p "$OUT/pakke-kalendere"
 VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo dev)
 echo "==> Bygger Docker-image $VERSION for $PLATFORM ..."
 docker buildx build --quiet --platform "$PLATFORM" --build-arg VERSION="$VERSION" \
-  -t nissejakten:latest --load . >/dev/null
+  -t nissejakten:lokal --load . >/dev/null
 
 for C in $CALS; do
   ID=$(basename "$C")
   echo "==> Sjekker kalenderen $ID ..."
   docker run --rm --platform "$PLATFORM" -v "$(cd "$C" && pwd):/sjekk/$ID:ro" -e CALENDARS_DIR=/sjekk \
-    --entrypoint python nissejakten:latest -c '
+    --entrypoint python nissejakten:lokal -c '
 import os, sys
 from app.calendars import CalendarStore
 cal = CalendarStore("/sjekk").get(sys.argv[1])
@@ -78,10 +79,11 @@ sys.exit(1 if errors else 0)
 done
 
 echo "==> Lagrer image ..."
-docker save nissejakten:latest | gzip > "$OUT/nissejakten-image.tar.gz"
-cp deploy/offline/compose.yml deploy/offline/install.sh deploy/offline/LES-MEG.txt "$OUT/"
-cp deploy/offline/.env.example "$OUT/.env.example"
-chmod +x "$OUT/install.sh"
+docker save nissejakten:lokal | gzip > "$OUT/nissejakten-image.tar.gz"
+mkdir -p "$OUT/deploy"
+cp docker-compose.yml .env.example "$OUT/"
+cp deploy/install.sh deploy/backup.sh deploy/LES-MEG.md "$OUT/deploy/"
+chmod +x "$OUT"/deploy/*.sh
 
 cat > "$OUT/PAKKE-INFO.txt" <<INFO
 Versjon:    $VERSION
@@ -96,4 +98,4 @@ rm -rf "$BUILD"
 echo
 echo "Ferdig: $PKG ($(du -h "$PKG" | awk '{print $1}'))"
 echo "Kopier fila til serveren og kjør:"
-echo "    tar xzf $(basename "$PKG") && cd nissejakten && sudo ./install.sh"
+echo "    tar xzf $(basename "$PKG") && cd nissejakten && sudo ./deploy/install.sh"

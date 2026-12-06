@@ -1,17 +1,16 @@
-# Nissejakten i Docker. Samme fil brukes på Macen (for å teste) og på serveren (Pi-en).
+# Nissejakten i Docker. Samme fil brukes overalt: på Macen, på Pi-en og i pakken.
 #
-#   Start eller oppdater:  docker compose up -d --build
-#   Stopp:                 docker compose down
-#   Se loggen:             docker compose logs -f
+#   Start (eller ta i bruk endringer i .env):  docker compose up -d
+#   Stopp:                                     docker compose down
+#   Se loggen:                                 docker compose logs -f
+#
+# Imaget nissejakten:lokal lages av deploy/oppdater.sh (med git) eller
+# deploy/install.sh (fra pakken). På Macen: docker build -t nissejakten:lokal .
 #
 # Innstillinger: .env (en kopi av .env.example).
 # Database og kalendere: data/ (ligger aldri i git).
 services:
   nissejakten:
-    build:
-      context: .
-      args:
-        VERSION: ${VERSION:-dev}       # settes av deploy/online/oppdater.sh
     image: nissejakten:lokal
     restart: unless-stopped            # starter av seg selv etter strømbrudd/omstart
     ports:
