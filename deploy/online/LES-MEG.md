@@ -1,221 +1,148 @@
-# Nissejakten online: hosting på nett med flere kalendere
+# Online: Nissejakten på Pi-en (hjemmenettet)
 
-Online-versjonen er for deg som drifter Nissejakten på internett for flere grupper:
-jobben, familien, vennegjengen. Hver gruppe har sin kalender med egen kalenderkode.
-Nye versjoner hentes rett fra GitHub, og en demo-instans kjører ved siden av prod.
-(Skal noen andre drifte en kalender selv, på egen server og uten internett, bruker de
-offline-versjonen i `deploy/offline/`.)
-
-Oppskriften bruker en **Raspberry Pi hjemme**, men alt etter steg 2 virker likt på
-enhver Linux-server med Docker (VPS, gammel PC, NAS).
-
-Målet er at kalenderne skal nås fra internett på `https://<domene>` (prod) og
-`https://demo.<domene>` (test), **uten å åpne en eneste port i ruteren**.
-`cloudflared` på Pi-en ringer ut til Cloudflare, og all trafikk kommer inn den veien.
-Hjemme-IP-en din er skjult, du får HTTPS og DDoS-vern gratis, og Altibox-ruteren
-kan stå som den er.
+Pi-en henter koden fra GitHub med `git`, bygger appen selv og kjører den i Docker.
+Spillerne på hjemmenettet åpner `http://<pi-ens-ip>:8080`.
+Det er ingenting som er åpent mot internett.
 
 ```
-spiller ──https──► Cloudflare ◄──tunnel (utgående)── cloudflared ─► prod / demo (Docker på Pi-en)
-Mac ──ssh (LAN eller Tailscale)──► Pi
+Macen (her) ──git push──► GitHub ──git pull──► Pi-en ──► spillerne på hjemmenettet
 ```
 
-Oppskriften tar en kveld. Gjør stegene i rekkefølge.
+Oppskriften er skrevet for en Raspberry Pi, men virker på alle Linux-maskiner
+med internett (Ubuntu, Debian, en gammel PC).
+
+Har maskinen **ikke** internett, bruker du offline-pakken i stedet (se README.md).
 
 ---
 
-## 1. Pi-en: operativsystem
+## Første gang
+
+### 1. Pi-en
 
 1. Bruk **Raspberry Pi Imager** på Macen og velg *Raspberry Pi OS Lite (64-bit)*.
-   Helst bør du boote fra SSD (NVMe-HAT eller USB-SSD), fordi SD-kort tåler dårlig
-   at en database skriver til dem.
-2. Under *Rediger innstillinger* i Imager:
-   - vertsnavn: `nissepi`
-   - brukernavn: `pi`. Systemd-filene bruker `User=pi`. Velger du noe annet, må du endre dem.
-   - **SSH: bare offentlig nøkkel.** Lim inn innholdet i `~/.ssh/id_ed25519.pub` fra
-     Macen. Har du ingen nøkkel, lag en med `ssh-keygen -t ed25519`.
-3. Start Pi-en med kabel til ruteren. Gi den gjerne fast IP (DHCP-reservasjon) i ruteren.
+   Under *Rediger innstillinger*: vertsnavn `nissepi`, et brukernavn, og slå på SSH
+   med offentlig nøkkel (innholdet i `~/.ssh/id_ed25519.pub` på Macen).
+2. Start Pi-en med kabel til ruteren. Gi den gjerne fast IP i ruteren
+   (heter ofte *DHCP-reservasjon*), så adressen til spillet ikke endrer seg.
+3. Fra Macen: `ssh <brukernavn>@nissepi.local`
 
-### SSH og VS Code fra Macen
-
-Legg til i `~/.ssh/config` på Macen:
-
-```
-Host pi
-    HostName nissepi.local        # eller IP-en, f.eks. 192.168.1.50
-    User pi
-    IdentityFile ~/.ssh/id_ed25519
-```
-
-Nå virker `ssh pi` i terminalen. I VS Code bruker du utvidelsen *Remote - SSH* og
-velger «Connect to Host… → pi». Da redigerer du filer rett på Pi-en.
-
-## 2. Sikre Pi-en
-
-Kjør på Pi-en:
-
-```bash
-sudo apt update && sudo apt full-upgrade -y
-sudo apt install -y unattended-upgrades ufw sqlite3 curl
-sudo dpkg-reconfigure -plow unattended-upgrades      # svar Ja: automatiske sikkerhetsoppdateringer
-
-# SSH: bare nøkler, ikke root
-sudo tee /etc/ssh/sshd_config.d/10-nissejakten.conf >/dev/null <<'EOF'
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitRootLogin no
-EOF
-sudo systemctl reload ssh
-
-# Brannmur: alt inn er stengt, bortsett fra SSH fra hjemmenettet (tilpass nettet ditt)
-sudo ufw default deny incoming
-sudo ufw default allow outgoing
-sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp
-sudo ufw enable
-```
-
-> **Docker og ufw:** porter som Docker publiserer, går forbi ufw. Derfor publiserer
-> `compose.yml` appene bare på `127.0.0.1`, og internett når dem kun gjennom tunnelen.
-
-Test fra Macen i et **nytt** terminalvindu at `ssh pi` fortsatt virker, før du logger ut.
-
-### Docker
-
-```bash
-curl -fsSL https://get.docker.com -o get-docker.sh && less get-docker.sh   # les først
-sudo sh get-docker.sh
-sudo usermod -aG docker pi      # logg ut og inn igjen etterpå
-```
-
-### Fjerntilgang når du ikke er hjemme (valgfritt)
-
-Bruk [Tailscale](https://tailscale.com). Det er gratis for privatbruk og krever ingen åpne porter:
-`curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up`.
-Installer Tailscale på Macen også. Da når du `ssh pi@nissepi` fra hvor som helst.
-SSH skal **aldri** åpnes mot internett.
-
-## 3. Domene og Cloudflare
-
-1. Kjøp et domene, f.eks. et `.no`-domene hos Domeneshop. Cloudflare selger ikke `.no`.
-2. Lag en gratis konto på cloudflare.com, legg til domenet og velg *Free*-planen.
-3. Bytt navnetjenere hos Domeneshop til de to Cloudflare oppgir. Det kan ta opptil et døgn.
-4. Under *SSL/TLS* slår du på **Always Use HTTPS** under *Edge Certificates*.
-
-### Tunnelen
-
-1. Gå til *Zero Trust → Networks → Tunnels → Create a tunnel → Cloudflared*. Gi den navnet `nissepi`.
-2. Velg *Docker* og kopier **tokenet** (den lange strengen etter `--token`).
-3. Legg til *Public hostnames*:
-
-   | Hostname          | Service              |
-   |-------------------|----------------------|
-   | `<domene>`        | `HTTP` → `prod:8000` |
-   | `demo.<domene>`   | `HTTP` → `demo:8000` |
-
-### Lås /admin bak Cloudflare Access (anbefalt)
-
-Dette gir et ekstra lag foran admin-passordet. Ingen når innloggingssiden uten en
-engangskode sendt til e-posten din.
-
-1. Gå til *Zero Trust → Access → Applications → Add an application → Self-hosted*.
-2. Legg til domenet `<domene>` med stiene `admin*` og `api/admin/*`.
-3. Lag en egen applikasjon for **hele** `demo.<domene>`, uten sti. Demo har alle
-   luker åpne og godkjenner spillere automatisk, så den skal bare du og testerne dine nå.
-4. Lag en policy: *Allow*, *Include → Emails →* din e-post (og testernes). Innloggingsmetoden er *One-time PIN*.
-
-## 4. GitHub og image
-
-Koden ligger i det **private** repoet https://github.com/njord123/nissejakten.
-GitHub Actions (`.github/workflows/build.yml`) bygger imaget for arm64 og amd64 og
-legger det i `ghcr.io/njord123/nissejakten`. Imaget er også privat.
-
-- push til `main` gir `:main` (demo)
-- taggen `v0.1.0` gir `:0.1.0` (prod)
-
-Fordi imaget er privat, må Pi-en logge inn på ghcr.io én gang:
-
-1. På github.com: *Settings → Developer settings → Personal access tokens → Tokens (classic)
-   → Generate new token (classic)*. Gi det navnet `nissepi-ghcr` og huk av **bare**
-   `read:packages`. Velg en utløpsdato, f.eks. 1 år, og kopier tokenet.
-2. På Pi-en (limer inn tokenet når den spør om passord):
-   ```bash
-   docker login ghcr.io -u njord123
-   ```
-   Innloggingen lagres i `~/.docker/config.json` for brukeren `pi`. Tokenet kan bare lese images.
-   Når det utløper, lager du et nytt og kjører `docker login` igjen.
-
-## 5. Installere på Pi-en
-
-Fra Macen, i kildekodemappa:
-
-```bash
-ssh pi 'sudo mkdir -p /srv/nissejakten && sudo chown pi:pi /srv/nissejakten'
-scp -r deploy/online/* pi:/srv/nissejakten/
-```
+### 2. Programmer
 
 På Pi-en:
 
 ```bash
-cd /srv/nissejakten
-cp env.example .env && cp prod.env.example prod.env && cp demo.env.example demo.env
-chmod 600 .env prod.env demo.env
-nano .env        # IMAGE=ghcr.io/njord123/nissejakten, PROD_TAG og TUNNEL_TOKEN
-nano prod.env    # ADMIN_TOKEN: lag med  openssl rand -base64 18
-nano demo.env    # ADMIN_TOKEN: et ANNET passord
-mkdir -p prod/kalendere demo/kalendere backup
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y git sqlite3 curl
+curl -fsSL https://get.docker.com | sudo sh      # installerer Docker
+sudo usermod -aG docker $USER                    # lar deg bruke docker uten sudo
 ```
 
-Kopier kalenderne fra Macen. De ligger utenfor git, i `data/kalendere/`:
+Logg ut og inn igjen (`exit`, så `ssh` på nytt), så den siste linja virker.
+
+### 3. Gi Pi-en lov til å lese repoet på GitHub
+
+Repoet er privat. Pi-en får derfor en egen nøkkel, en *deploy key*, som bare kan
+**lese** akkurat dette repoet. Den kan ikke endre noe, og ikke se dine andre repoer.
+
+På Pi-en:
 
 ```bash
-rsync -av data/kalendere/ pi:/srv/nissejakten/prod/kalendere/
-rsync -av eksempel/ pi:/srv/nissejakten/demo/kalendere/eksempel/
+ssh-keygen -t ed25519 -f ~/.ssh/nissejakten_github -N "" -C nissepi   # lager nøkkelen
+printf 'Host github.com\n  IdentityFile ~/.ssh/nissejakten_github\n' >> ~/.ssh/config
+cat ~/.ssh/nissejakten_github.pub                                     # vis den offentlige delen
 ```
 
-Start alt og slå på nattlig backup og automatisk oppdatering av demo:
+På github.com: repoet → *Settings* → *Deploy keys* → *Add deploy key*.
+Tittel `nissepi`, lim inn linja fra `cat`, og la *Allow write access* være **av**.
+
+Sjekk at det virker:
 
 ```bash
-docker compose pull && docker compose up -d
-./oppdater.sh prod && ./oppdater.sh demo            # sjekker at begge svarer
-
-sudo cp systemd/*.service systemd/*.timer /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now nissejakten-backup.timer nissejakten-demo.timer
+ssh -T git@github.com     # svarer «Hi njord123/nissejakten! You've successfully authenticated»
 ```
 
-## 6. Sjekk at alt er trygt
+### 4. Hent koden og lag innstillingene
 
 ```bash
-sudo ss -tlnp                   # bare :22 og 127.0.0.1:8080/8090. Ingenting annet på 0.0.0.0
-docker compose ps               # prod, demo og cloudflared er «healthy»/«running»
-docker compose logs -f prod     # klient-IP-ene skal være ekte, ikke 172.x
+git clone git@github.com:njord123/nissejakten.git ~/nissejakten
+cd ~/nissejakten
+cp .env.example .env && chmod 600 .env    # chmod: bare du kan lese fila
+openssl rand -base64 18                   # lager et admin-passord, kopier det
+nano .env                                 # lim passordet inn i ADMIN_TOKEN=
+mkdir -p data/kalendere
 ```
 
-- Fra mobilen på 4G (ikke wifi): åpne `https://<domene>`. Innloggingen skal vises.
-- `https://<domene>/admin` skal be om en Cloudflare-engangskode.
-- Lim domenet inn på https://securityheaders.com. Det skal gi A eller bedre.
+`.env` og `data/` ligger bare på Pi-en. De er aldri med i git.
+
+### 5. Kopier kalenderne over
+
+Kalenderne ligger ikke i git, fordi de inneholder fasiten. Kopier dem fra
+Macen. Kjør dette i **en vanlig terminal på Macen**, i prosjektmappa:
+
+```bash
+rsync -av data/kalendere/ <brukernavn>@nissepi.local:nissejakten/data/kalendere/
+```
+
+Er `data/kalendere/` tom når appen starter, legges eksempelkalenderen inn,
+så du har noe å se på.
+
+### 6. Start
+
+På Pi-en:
+
+```bash
+cd ~/nissejakten
+./deploy/online/oppdater.sh
+```
+
+Første gang tar det noen minutter. Til slutt skriver den adressen, f.eks.
+`http://192.168.1.50:8080`. Åpne den på mobilen (på wifi hjemme), og `/admin`
+for admin-siden.
+
+### 7. Backup hver natt
+
+```bash
+crontab -e          # velg nano hvis den spør
+```
+
+Legg til denne linja nederst, lagre og lukk (`Ctrl+O`, `Enter`, `Ctrl+X`):
+
+```
+30 3 * * * $HOME/nissejakten/deploy/online/backup.sh >/dev/null 2>&1
+```
+
+Da tas det backup av databasen og kalenderne kl. 03:30 hver natt, til
+`~/nissejakten/backup/`. Kopier som er eldre enn 14 dager, slettes.
+
+---
 
 ## Daglig bruk
 
-| Hva | Hvordan |
+Alle kommandoene kjøres på Pi-en, i `~/nissejakten`.
+
+| Hva | Kommando |
 |---|---|
-| Redigere oppgaver | VS Code Remote-SSH → `/srv/nissejakten/prod/kalendere/<id>/oppgaver.yaml`. Endringer leses automatisk. |
-| Ny kalender | Kopier en kalendermappe, gi mappa et nytt navn og sett ny `title` og `code` i `kalender.yaml` |
-| Detaljert kart | `map: {mode: osm}` i `kalender.yaml`. Flisene kommer fra OpenFreeMap (gratis, ingen nøkkel), ikke fra Pi-en. Se på utseendet i `https://<domene>/admin/kartlab`. |
-| Godkjenne spillere | `https://<domene>/admin` → velg kalender → GODKJENN |
-| Ny versjon i prod | Test på demo først. Deretter `git tag v0.2.0 && git push --tags` og på Pi-en `./oppdater.sh prod 0.2.0` |
-| Rulle tilbake | `./oppdater.sh prod 0.1.0` |
-| Backup | Ligger i `backup/` (14 dager). Kopier gjerne til Macen av og til: `rsync -av pi:/srv/nissejakten/backup/ ~/nissejakten-backup/` |
-| Logger | `docker compose logs --tail 100 prod` |
+| Hente siste versjon fra GitHub | `./deploy/online/oppdater.sh` |
+| Hente en bestemt versjon / gå tilbake | `./deploy/online/oppdater.sh v0.3.0` |
+| Hvilken versjon kjører? | `curl -s localhost:8080/healthz` |
+| Kjører den? | `docker compose ps` |
+| Se loggen | `docker compose logs --tail 50` (eller `-f` for å følge med, `Ctrl+C` stopper) |
+| Stoppe / starte | `docker compose down` / `docker compose up -d` |
+| Endret `.env` | `docker compose up -d` |
+| Ta backup nå | `./deploy/online/backup.sh` |
+| Nye eller endrede kalendere | `rsync` fra Macen som i steg 5. Endringer leses automatisk. |
+| Godkjenne spillere | `http://<pi-ens-ip>:8080/admin` |
 
-**Kalenderne i git?** Oppgavene inneholder fasiten og skal **aldri** i kode-repoet,
-heller ikke når det er privat. Vil du ha historikk, lag et eget **privat** repo for `kalendere/`.
+`oppdater.sh` tar alltid backup først, henter koden, bygger, starter og sjekker
+at appen svarer. Står det `FEIL`, kjører den gamle versjonen ofte fortsatt, eller
+du kan gå tilbake med `./deploy/online/oppdater.sh <forrige versjon>`.
 
-## Ruter (valgfritt)
+## Hvis noe går galt
 
-Hosting krever ingen ny ruter. En ruter med VLAN-støtte, f.eks. UniFi Dream Router 7,
-lar deg legge Pi-en på et eget nett. Hvis Pi-en blir kompromittert, når angriperen da
-ikke de andre maskinene dine. Lag en brannmurregel som tillater Mac → Pi på port 22.
-Altibox kan settes i bromodus under *Mine sider → Avanserte innstillinger*. Har du
-Altibox-TV, bør du sjekke med Altibox først. Egen ruter bak Altibox-ruteren
-(dobbel NAT) fungerer også fint, fordi tunnelen bare bruker utgående trafikk.
+| Problem | Løsning |
+|---|---|
+| «Koden på denne maskinen er endret lokalt» | Noen har endret filer i git på Pi-en. `git status` viser hvilke. Angre med `git restore .` |
+| `Permission denied (publickey)` ved `git` | Deploy-nøkkelen mangler eller er feil. Gjør steg 3 på nytt. |
+| `permission denied` ved `docker` | Du har ikke logget ut og inn etter `usermod` i steg 2. |
+| «data er ikke skrivbar» i loggen | `sudo chown -R 1000:1000 data` |
+| Hente tilbake en backup | `docker compose down`, så `rm -f data/julekalender.db*`, kopier `backup/<dato>/julekalender.db` til `data/`, og `docker compose up -d` |

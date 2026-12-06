@@ -1,75 +1,80 @@
-NISSEJAKTEN – offline-versjon: drift kalenderen på din egen server
-==================================================================
+NISSEJAKTEN – offline-versjon: kjør julekalenderen på din egen server
+=====================================================================
 
-Denne pakken inneholder alt som trengs: Docker-imaget, kalenderne og
-installasjonsskriptet. Serveren trenger IKKE internett, og oppgavene dine
-forlater aldri maskinen. Virker på Ubuntu/Debian (amd64 eller arm64,
-f.eks. en Raspberry Pi). Krever bare Docker:
+Denne pakken inneholder alt som trengs: programmet (et Docker-image),
+kalenderne og et installasjonsskript. Serveren trenger IKKE internett, og
+oppgavene forlater aldri maskinen.
+
+Virker på Ubuntu/Debian, både vanlige PC-er/servere (amd64) og Raspberry Pi
+(arm64). Pakkenavn som slutter på -arm64 er for Raspberry Pi.
+
+Krever bare Docker:
     sudo apt update && sudo apt install -y docker.io docker-compose-v2
+
 
 INSTALLERE
     tar xzf nissejakten-<navn>.tar.gz
     cd nissejakten
     sudo ./install.sh
 
-Skriptet laster inn imaget, lager .env med et tilfeldig admin-passord
-(ADMIN_TOKEN, skrives ut), legger inn kalenderne fra pakken og starter appen.
-PAKKE-INFO.txt viser hvilke kalendere pakken inneholder.
+Skriptet laster inn programmet, lager innstillingsfila .env med et
+tilfeldig admin-passord (skrives ut på skjermen), legger inn kalenderne og
+starter. Til slutt viser det adressen spillerne skal bruke, f.eks.
+http://192.168.1.50:8080. PAKKE-INFO.txt viser hva pakken inneholder.
+
+
+GODKJENNE SPILLERE
+    Spillerne skriver inn et kallenavn og kalenderkoden du gir dem.
+    Nye kontoer må godkjennes i /admin før de kan spille: spilleren får en
+    personlig kode på skjermen og viser den til deg.
+    Med navn + personlig kode kan spilleren logge inn i en annen nettleser.
+
 
 KALENDERE
     data/kalendere/<id>/kalender.yaml   tittel, KALENDERKODE, kart, klokkeslett
     data/kalendere/<id>/oppgaver.yaml   oppgavene
     data/kalendere/<id>/bilder/         bilder til oppgavene
 
-    Alt leses automatisk når du lagrer – ingen omstart.
+    Endringer leses automatisk når du lagrer, uten omstart.
     Ny kalender: kopier en kalendermappe, gi den et nytt navn (a–z, 0–9, -)
     og en ny kode i kalender.yaml.
-    Nye spillere skriver inn navnet sitt og kalenderkoden du har gitt dem.
     Har bare én kalender tom kode, kan alle bli med i den uten kode.
 
-GODKJENNE SPILLERE
-    Nye kontoer må godkjennes i /admin før de kan spille.
-    Spilleren får en personlig kode på skjermen og viser den til deg.
-    Med navn + personlig kode kan spilleren logge inn i en annen nettleser.
-
-DETALJERT KART (valgfritt)
-    Standard er det innebygde retrokartet, som virker uten noe ekstra.
-    Har dere en tileserver med OpenStreetMap-fliser (OpenMapTiles-skjema,
-    f.eks. tileserver-gl), kan dere bruke et detaljert kart med nissestil:
-        I .env:   TILE_URL=http://kartserver:8081/data/v3.json
-                  MAP_MODE=osm        (eller map: {mode: osm} i kalender.yaml)
-    Stilen følger med i pakken. Bare flisene hentes fra tileserveren.
-    Svarer ikke tileserveren, brukes retrokartet automatisk.
-    Egen stil: legg en nissestil.json i data/kartstil/ (se /admin/kartlab).
 
 ENDRE INNSTILLINGER
     nano .env
-    sudo docker compose up -d   (tar i bruk endringene)
+    sudo docker compose up -d      (tar i bruk endringene)
 
-TESTE
+
+TESTE FØR START
     Sett FAKE_DATE=2026-12-24T09:00 i .env og kjør sudo docker compose up -d.
-    Før start: fjern FAKE_DATE og slett testdataene:
+    Da er alle luker åpne. Før ekte start: fjern FAKE_DATE og slett testdataene:
         sudo docker compose down
         sudo rm -f data/julekalender.db*
         sudo docker compose up -d
 
+
 OPPDATERE
     Pakk ut den nye pakken OVER denne mappa og kjør sudo ./install.sh igjen.
-    .env, databasen og kalendere som finnes beholdes. Databasen kopieres til
-    data/backup/ før ny versjon starter.
+    .env, databasen og kalendere som finnes fra før, beholdes. Databasen
+    kopieres til data/backup/ før den nye versjonen starter.
 
-PÅ INTERNETT (valgfritt, uten å åpne porter)
-    1. Lag en gratis Cloudflare-konto, legg til domenet ditt og lag en tunnel
-       under Zero Trust → Networks → Tunnels. Velg Docker og kopier tokenet.
-    2. Legg til «Public hostname»: ditt.domene.no → http://nissejakten:8000
-    3. I .env:
-         COMPOSE_PROFILES=tunnel
-         TUNNEL_TOKEN=<tokenet>
-         TRUST_PROXY=cloudflare
-         SECURE_COOKIES=true
-         BIND_IP=127.0.0.1
-    4. sudo docker compose up -d
-    Tips: beskytt /admin med Cloudflare Access (Zero Trust → Access → Applications).
 
 SIKKERHETSKOPI
-    Kopier mappa data/ – den inneholder alt (database, kalendere, bilder).
+    Kopier mappa data/. Den inneholder alt (database, kalendere, bilder).
+
+
+NYTTIGE KOMMANDOER (kjøres i denne mappa)
+    sudo docker compose ps           kjører den?
+    sudo docker compose logs -f      se loggen (Ctrl+C for å slutte)
+    sudo docker compose down         stopp
+    sudo docker compose up -d        start
+
+
+DETALJERT KART (valgfritt)
+    Standard er det innebygde retrokartet, som virker uten noe ekstra.
+    Har dere en tileserver med OpenStreetMap-fliser (OpenMapTiles-skjema,
+    f.eks. tileserver-gl) på nettverket, kan dere bruke et detaljert kart:
+        I .env:   TILE_URL=http://kartserver:8081/data/v3.json
+                  MAP_MODE=osm        (eller map: {mode: osm} i kalender.yaml)
+    Svarer ikke tileserveren, brukes retrokartet automatisk.

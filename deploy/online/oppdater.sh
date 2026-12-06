@@ -1,33 +1,57 @@
 #!/bin/sh
-# Oppdaterer prod eller demo til en ny versjon av imaget.
+# Oppdaterer Nissejakten på serveren til en ny versjon fra GitHub.
 #
-#   ./oppdater.sh demo            henter siste :main og starter demo på nytt hvis det er nytt
-#   ./oppdater.sh prod 0.2.0      setter PROD_TAG=0.2.0 i .env, tar backup og starter prod
-#   ./oppdater.sh prod            henter og starter prod på nytt med samme versjon
+#   ./deploy/online/oppdater.sh           siste versjon av main
+#   ./deploy/online/oppdater.sh v0.3.0    en bestemt versjon (en tagg), f.eks. for å gå tilbake
+#
+# Skriptet gjør fire ting: tar backup, henter koden, bygger og starter, og sjekker at appen svarer.
 set -e
-cd "$(dirname "$0")"
-SVC=$1
-case "$SVC" in prod|demo) ;; *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;; esac
+cd "$(dirname "$0")/../.."          # gå til rota av repoet, uansett hvor skriptet kjøres fra
+MAL=${1:-main}
 
-if [ "$SVC" = prod ] && [ -n "$2" ]; then
-  echo "$2" | grep -Eq '^[A-Za-z0-9._-]+$' || { echo "Ugyldig versjon: $2"; exit 1; }
-  ./backup.sh
-  sed -i.bak "s/^PROD_TAG=.*/PROD_TAG=$2/" .env && rm -f .env.bak
-  echo "PROD_TAG=$2"
+# Koden på serveren skal bare komme fra GitHub. Er den endret her, stopper vi.
+if ! git diff --quiet HEAD; then
+  echo "Koden på denne maskinen er endret lokalt (se: git status)."
+  echo "Gjør endringene på utviklingsmaskinen i stedet, og angre dem her med: git restore ."
+  exit 1
 fi
 
-docker compose pull -q "$SVC"
-docker compose up -d "$SVC"
+echo "==> 1/4 Tar backup"
+./deploy/online/backup.sh
 
-# Vent til appen svarer
-PORT=8080; [ "$SVC" = demo ] && PORT=8090
+echo "==> 2/4 Henter $MAL fra GitHub"
+git fetch --tags --quiet origin
+# Versjoner fra før v0.3.0 hadde et annet oppsett (uten PLAN.md og dette skriptet)
+if ! git cat-file -e "$MAL:PLAN.md" 2>/dev/null; then
+  echo "Finner ikke versjonen $MAL, eller den er eldre enn v0.3.0 og bruker et annet oppsett."
+  echo "Se hvilke versjoner som finnes med: git tag"
+  exit 1
+fi
+if [ "$MAL" = main ]; then
+  git checkout --quiet main
+  git pull --ff-only --quiet
+else
+  git checkout --quiet "$MAL"
+fi
+VERSION=$(git describe --tags --always)
+export VERSION
+echo "    versjon: $VERSION"
+
+echo "==> 3/4 Bygger og starter (et par minutter på en Pi)"
+mkdir -p data/kalendere
+docker compose up -d --build
+
+echo "==> 4/4 Sjekker at appen svarer"
+PORT=$(grep -E '^PORT=' .env 2>/dev/null | cut -d= -f2)
+PORT=${PORT:-8080}
 for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1; then
-    echo "$SVC kjører: $(docker compose images "$SVC" --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | tail -1)"
-    docker image prune -f >/dev/null
+    docker image prune -f >/dev/null        # rydder bort gamle images
+    echo
+    echo "Ferdig! Nissejakten $VERSION kjører på http://$(hostname -I | awk '{print $1}'):$PORT"
     exit 0
   fi
   sleep 2
 done
-echo "FEIL: $SVC svarer ikke på /healthz. Se: docker compose logs $SVC"
+echo "FEIL: appen svarer ikke. Se loggen med: docker compose logs --tail 50"
 exit 1

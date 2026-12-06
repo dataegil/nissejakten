@@ -1,16 +1,32 @@
-# Utvikling på egen maskin:  cp .env.example .env && docker compose up -d --build
-# Kalenderne ligger i data/kalendere/ (utenfor git). Drift: se deploy/online/ (på nett) og deploy/offline/ (egen server).
+# Nissejakten i Docker. Samme fil brukes på Macen (for å teste) og på serveren (Pi-en).
+#
+#   Start eller oppdater:  docker compose up -d --build
+#   Stopp:                 docker compose down
+#   Se loggen:             docker compose logs -f
+#
+# Innstillinger: .env (en kopi av .env.example).
+# Database og kalendere: data/ (ligger aldri i git).
 services:
-  julekalender:
-    build: .
-    image: nissejakten:dev
-    restart: unless-stopped
+  nissejakten:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}       # settes av deploy/online/oppdater.sh
+    image: nissejakten:lokal
+    restart: unless-stopped            # starter av seg selv etter strømbrudd/omstart
     ports:
-      - "${PORT:-8080}:8000"
+      - "${PORT:-8080}:8000"           # http://<maskinens-ip>:8080
     env_file:
       - path: .env
         required: false
     volumes:
       - ./data:/data
-      # Kartstil, JS og CSS rett fra mappa: endringer vises uten ny bygging
-      - ./static:/app/static:ro
+    # Sikkerhet: appen kan bare skrive i /data og /tmp, og har ingen ekstra rettigheter
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

@@ -178,7 +178,8 @@ def create_app():
     @app.get("/healthz")
     def healthz():
         db.get_db().execute("SELECT 1").fetchone()
-        return jsonify({"ok": True, "calendars": len(calendars.all())})
+        return jsonify({"ok": True, "calendars": len(calendars.all()),
+                        "version": os.environ.get("NISSEJAKTEN_VERSION", "dev")})
 
     @app.get("/admin")
     def admin_page():

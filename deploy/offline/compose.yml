@@ -1,12 +1,12 @@
-# Nissejakten offline: kjører på din egen server. Bruker imaget fra pakken (nissejakten:latest, lastet inn av install.sh).
+# Nissejakten offline: kjører på din egen server, uten internett.
+# Bruker imaget fra pakken (nissejakten:latest, lastet inn av install.sh).
 # Innstillinger: .env   Kalendere: data/kalendere/<id>/
 services:
   nissejakten:
     image: nissejakten:latest
     restart: unless-stopped
     ports:
-      # BIND_IP=127.0.0.1 i .env gjør appen utilgjengelig fra nettverket (f.eks. når du bruker tunnel)
-      - "${BIND_IP:-0.0.0.0}:${PORT:-8080}:8000"
+      - "${PORT:-8080}:8000"
     env_file: .env
     volumes:
       - ./data:/data
@@ -15,16 +15,3 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
-
-  # Valgfritt: Cloudflare Tunnel, så kalenderen kan nås fra internett uten å åpne porter.
-  # Slås på med COMPOSE_PROFILES=tunnel og TUNNEL_TOKEN i .env. Se LES-MEG.txt.
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    profiles: [tunnel]
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]

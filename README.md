@@ -1,41 +1,108 @@
 # 🎅 Nissejakten
 
-Julekalender i 80-talls arkadestil. Hver dag 1.–24. desember åpnes en ny luke med en
-gåte, rebus, chiffer e.l. Spilleren klikker i kartet der de tror nissen er, og får
-0–1000 poeng etter avstand. Ett forsøk per luke, og forrige luke må tas før neste.
+Julekalender i 80-talls arkadestil. Hver dag 1.–24. desember åpnes en luke med en gåte,
+rebus eller lignende. Spilleren klikker i kartet der de tror nissen er, og får 0–1000 poeng
+etter hvor nær de var. Ett forsøk per luke.
 
-- **Flere kalendere i én installasjon.** Jobben, familien og vennegjengen får hver sin kalender med egne oppgaver og egen toppliste.
-- **Ingen personopplysninger.** Spillerne oppgir bare et kallenavn og **kalenderkoden** de har fått av deg. Ingen e-post.
-- **Godkjenning.** Hver spiller får en personlig kode som du godkjenner i `/admin`.
-- **To driftsformer:** **online** (du hoster flere kalendere på nett, f.eks. fra en Raspberry Pi hjemme bak Cloudflare Tunnel) og **offline** (en pakke med Docker-image som andre kan drifte på sin egen server, uten internett). Flask + SQLite i én container.
-- **Kart:** innebygd 8-bit retrokart (Natural Earth, virker uten internett), eller et detaljert OSM-kart med egen nissestil, fra OpenFreeMap eller deres egen tileserver.
+- **Flere kalendere i én installasjon**, f.eks. én for familien og én for jobben, hver med egen kalenderkode og toppliste.
+- **Ingen personopplysninger.** Spillerne oppgir bare et kallenavn og kalenderkoden.
+- **Godkjenning.** Nye spillere må godkjennes på admin-siden (`/admin`).
+- Laget med Python (Flask), SQLite og vanlig JavaScript. Kjører i Docker.
 
-## Struktur
+Hva som er planlagt videre, står i [PLAN.md](PLAN.md).
+
+## Slik henger det sammen
+
+Koden finnes tre steder, og spillet kan kjøres på to måter:
 
 ```
-app/                 Flask-backend (main.py: API, calendars.py: kalendere, game.py: regler og poeng)
-static/              frontend (vanilla JS + Leaflet + MapLibre, alt lagt lokalt)
-static/kartstil/     nissestil.json + sprite + snøbelte til osm-kartet
-tools/               build_kartstil.py (mønstre og snøbelte), build_map_data.py (retrokartet)
-eksempel/            eksempelkalender: kalender.yaml + oppgaver.yaml + bilder/
-deploy/online/       online-versjonen: prod + demo + Cloudflare Tunnel (se LES-MEG.md)
-deploy/offline/      offline-versjonen: pakke for egen server (lages av pakk.sh)
-tests/               pytest
-.devcontainer/       utviklingsmiljøet (dev-container med brannmur)
-data/                lokal datamappe (IKKE i git): julekalender.db + kalendere/<id>/
+ HER: utvikling og testing          GITHUB                      ONLINE: Pi-en på hjemmenettet
+ (dev-container på Macen)  ──push──► privat repo ──git pull────► henter koden og bygger selv
+          │
+          └── ./pakk.sh ──► nissejakten-<navn>.tar.gz ─────────► OFFLINE: en server uten internett
+                            (programmet + kalenderne i én fil)    (minnepinne, scp …)
 ```
 
-> ⚠️ **Oppgavene inneholder fasiten.** Ekte kalendere ligger i `data/kalendere/` eller på
-> serveren, aldri i dette repoet, selv om repoet er privat. `.gitignore` stopper `data/`,
-> `*.db` og `.env`, og CI kjører gitleaks. Bare `eksempel/` ligger i git.
+| | Online | Offline |
+|---|---|---|
+| Hvem | du, på din Pi | du eller andre, på egen server |
+| Maskinen trenger | internett og tilgang til GitHub | bare Docker |
+| Får koden ved | `git clone`, oppdaterer med `git pull` | en ferdig pakke du lager på Macen |
+| Kalenderne | kopieres over med `rsync` | følger med i pakken |
+| Oppskrift | [deploy/online/LES-MEG.md](deploy/online/LES-MEG.md) | [deploy/offline/LES-MEG.txt](deploy/offline/LES-MEG.txt) |
+
+Begge kjører på hjemmenettet/det lokale nettet med vanlig `http://<ip>:8080`.
+
+## Hvor ligger hva
+
+| Mappe / fil | Hva |
+|---|---|
+| `app/` | serveren: `main.py` (nettsidene og API-et), `game.py` (regler og poeng), `calendars.py` (leser kalenderne), `config.py` (alle innstillinger) |
+| `static/` | det nettleseren får: HTML, CSS, JavaScript, kartdata |
+| `tests/` | automatiske tester |
+| `eksempel/` | en eksempelkalender, som mal |
+| `deploy/online/` | oppskrift og skript for Pi-en |
+| `deploy/offline/` | det som legges i offline-pakken |
+| `docs/` | [git forklart](docs/git.md), [kartet i detalj](docs/kart.md) |
+| `tools/` | verktøy som lager kartdata, kartmønstre og pikselbilder |
+| `.devcontainer/` | utviklingsmiljøet her |
+| `Dockerfile`, `docker-compose.yml` | hvordan appen bygges og kjøres i Docker |
+| `utvikle.sh` | start appen for utvikling |
+| `forhandsvis.sh`, `pakk.sh` | forhåndsvis én kalender / lag offline-pakke (på Macen) |
+| `data/` | **ikke i git:** database og dine ekte kalendere |
+| `.env` | **ikke i git:** innstillinger og admin-passord (mal: `.env.example`) |
+
+> ⚠️ **Kalenderne inneholder fasiten** og skal aldri i git, heller ikke når repoet er privat.
+> `.gitignore` stopper `data/` og `.env`, og GitHub ser etter hemmeligheter ved hver push.
+
+## Utvikle og teste (her)
+
+Utviklingen skjer i en **dev-container**: en avlukket boks der VS Code, terminalen og
+Claude Code kjører. Den ser bare prosjektmappa, og en brannmur slipper bare ut til
+nettstedene i `.devcontainer/init-firewall.sh`.
+
+- **Åpne:** VS Code → `Cmd+Shift+P` → «Dev Containers: Reopen in Container»
+- **Tilbake til Macen:** `Cmd+Shift+P` → «Dev Containers: Reopen Folder Locally»
+- **Endret noe i `.devcontainer/`:** `Cmd+Shift+P` → «Dev Containers: Rebuild Container»
+
+Det er fire måter å teste på, fra raskest til mest likt det ekte:
+
+| | Hvor | Kommando | Hva |
+|---|---|---|---|
+| 1 | dev-containeren | `pytest -q` | automatiske tester, tar et sekund |
+| 2 | dev-containeren | `./utvikle.sh` | appen på http://localhost:8080. Kodeendringer vises med en gang. `Ctrl+C` stopper. |
+| 3 | terminal på Macen | `./forhandsvis.sh data/kalendere/<id>` | én kalender med alle luker åpne på http://localhost:8090. Ingenting lagres. |
+| 4 | terminal på Macen | `docker compose up -d --build` | appen i Docker, nøyaktig som på Pi-en. `docker compose down` stopper. |
+
+Første gang: `cp .env.example .env` og sett `ADMIN_TOKEN`. For å teste alle lukene nå,
+sett `FAKE_DATE=2026-12-24T09:00` i `.env`.
+
+Docker finnes ikke inne i dev-containeren (det ville gitt tilgang til hele Macen),
+så 3 og 4, og `pakk.sh`, kjøres i en vanlig terminal på Macen.
+
+Når noe er klart: commit og push. Se [docs/git.md](docs/git.md).
+
+## Lage offline-pakke
+
+I en vanlig terminal på Macen, med Docker Desktop i gang:
+
+```bash
+./pakk.sh data/kalendere/kontoret                    # for vanlige servere (amd64)
+./pakk.sh --arm64 data/kalendere/kontoret            # for Raspberry Pi
+./pakk.sh --navn familien data/kalendere/a data/kalendere/b   # flere kalendere i én pakke
+```
+
+Pakken havner i `dist/`. Skriptet sjekker kalenderne først og stopper hvis noe er feil.
+Mottakeren følger [deploy/offline/LES-MEG.txt](deploy/offline/LES-MEG.txt), som ligger i pakken.
 
 ## Kalendere
 
-En kalender er en mappe i `kalendere/`. Mappenavnet er id-en (a–z, 0–9, `-`):
+En kalender er en mappe i `data/kalendere/`. Mappenavnet er id-en (a–z, 0–9, `-`).
+Bruk `eksempel/` som mal.
 
 ```
-kalendere/familien/
-  kalender.yaml    tittel, kalenderkode, kart, klokkeslett (se eksempel/kalender.yaml)
+data/kalendere/familien/
+  kalender.yaml    tittel, kalenderkode, kart, klokkeslett
   oppgaver.yaml    oppgavene
   bilder/          bilder til oppgavene
 ```
@@ -44,176 +111,49 @@ kalendere/familien/
 # kalender.yaml
 title: "Familiejakten"
 code: "PEPPER-1234"   # gi denne til dem som skal være med
-active: true
-unlock_hour: 7
-map: { labels: false, pixel_scale: 2 }
+active: true          # false = stengt
+unlock_hour: 7        # lukene åpner kl. 07
+map: { mode: retro, labels: false, pixel_scale: 2 }
 ```
 
-- Alt leses automatisk når du lagrer, uten omstart. Feil vises i `/admin`.
-- Nye spillere skriver inn navn og kalenderkode og havner i riktig kalender. Store/små
-  bokstaver, mellomrom og bindestrek spiller ingen rolle.
-- Tom `code` betyr at alle kan bli med uten kode. Det er bare lov for **én** aktiv kalender,
-  og passer for en installasjon med én kalender på et lukket nett.
-- `active: false` stenger kalenderen.
-- Ett kallenavn må være unikt i kalenderen, men kan godt finnes i flere kalendere.
-
-### Oppgaver
-
 ```yaml
+# oppgaver.yaml
 - day: 9
   title: "Hvor er jeg?"
   type: NÆRBILDE
   text: "Nissen tok en selfie. Kjenner du igjen stedet?"
-  images: [selfie.jpg]          # i bilder/ ved siden av oppgaver.yaml
+  images: [selfie.jpg]          # i bilder/
   answer: { lat: 48.8584, lng: 2.2945 }
   answer_name: "Eiffeltårnet"
   reveal: "Nissen klatret helt til topps!"
-  scale_km: 300                 # på 300 km avstand gir det 368 p, på 600 km 135 p
-  perfect_km: 1                 # innenfor 1 km gir det 1000 p
+  scale_km: 300                 # hvor raskt poengene synker med avstanden
+  perfect_km: 1                 # innenfor 1 km gir 1000 poeng
 ```
 
-`/admin` har en **koordinatfinner**: klikk i kartet, så kopieres `answer:`-linja.
-En luke uten oppgave vises som «SNART» og blokkerer ikke de neste.
-Bilder vises bare for luker som er åpnet etter dato.
-
-## Utvikling
-
-Utviklingen skjer i en **dev-container** (`.devcontainer/`). Det er en avlukket boks der
-VS Code, terminalen og Claude Code kjører. Boksen ser bare prosjektmappa, ikke resten av
-Macen, og en brannmur slipper bare ut til nettsteder som står i
-`.devcontainer/init-firewall.sh` (Anthropic, GitHub, pypi, VS Code og kartflisene).
-
-- **Åpne:** VS Code → `Cmd+Shift+P` → «Dev Containers: Reopen in Container». Første gang tar det noen minutter.
-- **Tilbake til Macen:** `Cmd+Shift+P` → «Dev Containers: Reopen Folder Locally».
-- **Har du endret noe i `.devcontainer/`:** `Cmd+Shift+P` → «Dev Containers: Rebuild Container».
-
-I terminalen inni containeren:
-
-```bash
-cp .env.example .env                 # første gang: sett ADMIN_TOKEN, og gjerne FAKE_DATE=2026-12-24T09:00
-./utvikle.sh                         # appen på http://localhost:8080, data i ./data/ (Ctrl+C stopper)
-pytest -q                            # testene
-python3 tools/build_kartstil.py      # etter endringer i kartmønstrene
-```
-
-**Docker finnes ikke inni containeren.** Det er med vilje, for Docker-tilgang ville gitt
-tilgang til hele Macen. Dette kjører du derfor i en vanlig terminal på Macen:
-
-```bash
-docker compose up -d --build         # appen i Docker, som i drift
-./forhandsvis.sh data/kalendere/x    # én kalender med alle luker åpne på :8090, uten lagring
-./pakk.sh data/kalendere/x           # offline-pakke
-```
-
-`CLAUDE.md` inneholder arbeidsreglene for Claude i dette prosjektet.
-
-## Git og versjoner
-
-Repoet ligger privat på https://github.com/njord123/nissejakten. Hver push bygger
-imaget `ghcr.io/njord123/nissejakten` (privat) med GitHub Actions
-(`.github/workflows/build.yml`): tester, gitleaks og bygg for amd64 og arm64.
-
-| Hva | Kommando | Resultat |
-|---|---|---|
-| Se hva som er endret | `git status` og `git diff` | |
-| Lagre en endring | `git add -A && git commit -m "Hva og hvorfor"` | lokalt punkt i historikken |
-| Sende til GitHub | `git push` | image `:main`, som online-demoen henter automatisk |
-| Ny versjon til prod | `git tag -a v0.2.0 -m "Beskrivelse" && git push origin v0.2.0` | image `:0.2.0`, deretter `./oppdater.sh prod 0.2.0` på online-serveren |
-| Følge bygget | `gh run list` og `gh run watch` | |
-| Angre ucommittet endring | `git restore <fil>` | |
-
-Commitene bruker GitHubs noreply-adresse (satt med `git config user.email` bare for dette
-repoet), så ingen privat e-post havner i historikken.
-
-## Drift
-
-Det finnes to versjoner. Begge bruker samme app og samme kalenderformat.
-
-### Online: hosting på nett, flere kalendere
-For deg som drifter kalendere for flere grupper på internett.
-- prod og demo kjører bak Cloudflare Tunnel, uten åpne porter i ruteren.
-- Nye versjoner hentes fra GitHub (`:main` til demo, `vX.Y.Z` til prod). Serveren må logge inn på ghcr.io fordi imaget er privat.
-- Det er nattlig backup og automatisk oppdatering av demo.
-- Oppskrift: [`deploy/online/LES-MEG.md`](deploy/online/LES-MEG.md). Den bruker en Raspberry Pi hjemme, men alle Linux-servere med Docker fungerer.
-
-### Offline: noen drifter en kalender selv
-For en gruppe som vil drifte selv på egen server, f.eks. et kontor som ikke vil ha oppgavene på nett.
-- Pakken inneholder Docker-imaget, så serveren trenger verken internett eller GitHub-tilgang.
-- Lag pakken på Macen:
-  ```bash
-  ./pakk.sh data/kalendere/kontoret                  # amd64 (vanlig server)
-  ./pakk.sh --arm64 --navn familien data/kalendere/a data/kalendere/b   # ARM, flere kalendere
-  ```
-  Det gir `dist/nissejakten-<navn>[-arm64].tar.gz`.
-- Mottakeren installerer på serveren: `tar xzf … && cd nissejakten && sudo ./install.sh`.
-- Oppdatering: lag en ny pakke og kjør `install.sh` igjen. Kalendere, `.env` og databasen beholdes.
-- Instruksjonene til mottakeren ligger i [`deploy/offline/LES-MEG.txt`](deploy/offline/LES-MEG.txt), som følger med i pakken.
-
-## Sikkerhet
-
-- **Ingen personopplysninger:** kallenavn, en tilfeldig personlig kode og IP-adresse (for å oppdage duplikatkontoer).
-- **Kalenderkode og godkjenning:** fremmede kan ikke bli med uten kalenderkode. Nye kontoer må godkjennes i `/admin`, så ingen kan lage ekstra kontoer for å finne fasiten.
-- **Innlogging:** tilfeldig token i nettleseren. Databasen lagrer bare en SHA-256-hash av tokenet. Med navn og personlig kode kan spilleren logge inn på en ny enhet.
-- **Rate limiting** (per IP, i databasen): registrering 20/t, feil kalenderkode 10/15 min, feil personlig kode 10/15 min (også per navn), feil admin-passord 5/15 min, gjetting 30/min.
-- **Isolasjon:** topplista, lukene og bildene er per kalender. Topplista krever innlogging.
-- **Admin:** passordet (`ADMIN_TOKEN`) gir en HttpOnly-, SameSite=Strict- og Secure-cookie. POST krever JSON (CSRF-vern). På internett bør `/admin` i tillegg ligge bak Cloudflare Access.
-- **Bak tunnel:** `TRUST_PROXY=cloudflare` henter klient-IP fra `CF-Connecting-IP`. Det skal bare settes når appen ikke kan nås utenom tunnelen. `SECURE_COOKIES=true` gir Secure-cookies og HSTS.
-- **Headers:** CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` og `Permissions-Policy`.
-- **Container:** kjører som uid 1000 med skrivebeskyttet filsystem, uten Linux-capabilities, med `no-new-privileges` og minnegrense.
-- `FAKE_DATE` og `AUTO_VERIFY` er bare for testing og demo, og logges som advarsel.
+- Endringer leses automatisk når du lagrer. Feil vises i `/admin`.
+- `/admin` har en **koordinatfinner**: klikk i kartet, så kopieres `answer:`-linja.
+- Kalenderkoden tåler forskjell på store/små bokstaver, mellomrom og bindestrek.
+- Tom `code` betyr at alle kan bli med uten kode. Det er bare lov for én aktiv kalender.
+- En luke uten oppgave vises som «SNART».
 
 ## Kartet
 
-Hver kalender velger kart med `map.mode` i `kalender.yaml` (standard: `MAP_MODE` i `.env`).
+Hver kalender velger `retro` (innebygd 8-bit-kart, virker uten internett) eller `osm`
+(detaljert kart med nissestil, fliser fra internett eller egen tileserver).
+Alt om kartet og hvordan du justerer stilen: [docs/kart.md](docs/kart.md).
 
-| | `retro` | `osm` |
-|---|---|---|
-| Data | Natural Earth, ligger i appen | OpenStreetMap-vektorfliser (OpenMapTiles-skjema) |
-| Trenger | ingenting | fliskilde: `TILE_URL` i `.env` eller `map.tiles` |
-| Detaljer | land, kyst, elver, hovedveier (zoom ≤ 10) | helt ned til gater og hus (zoom 16) |
-| Stil | `PALETTE` i `static/js/retromap.js` | `static/kartstil/nissestil.json` |
+## Sikkerhet
 
-**Retro** tegnes i nettleseren som 8-bit pikselfliser med snø mot polene, juletrær og
-bølger. Kartdataene i `static/mapdata/` lages med `tools/build_map_data.py`.
-
-**OSM** tegnes med MapLibre (WebGL) og vår egen stil. Bare flisene hentes utenfra.
-Stil, mønstre og snøbelte ligger i appen.
-- **Fliskilde:** uten `TILE_URL` brukes [OpenFreeMap](https://openfreemap.org), som er gratis og uten nøkkel.
-  Egen tileserver (f.eks. tileserver-gl med OpenMapTiles-data):
-  `TILE_URL=http://kartserver:8081/data/v3.json` (TileJSON) eller `…/{z}/{x}/{y}.pbf`.
-  `TILE_URL=` (tom) slår osm av. Nettleseren henter flisene direkte, og CSP slipper bare gjennom
-  fliskildene som er i bruk.
-- **8-bit-utseende:** `quantize: true` (standard) bytter hver piksel til nærmeste farge i
-  paletten (`metadata."nisse:palette"` i stilen). `pixel_scale: 2–4` gir i tillegg store piksler.
-- **Reserve:** uten WebGL, eller hvis tileserveren ikke svarer innen 10 sekunder, brukes
-  retrokartet. Grunnen står nede i hjørnet av kartet.
-- **Stedsnavn** (`labels: true`) er retrokartets pikselnavn lagt oppå kartet.
-
-### Justere nissestilen
-
-1. Åpne **`/admin/kartlab`**. Den viser samme stil på 8 steder fra verden til Paris i zoom 15,
-   og har brytere for pikselstørrelse, palett og navn.
-2. Rediger `static/kartstil/nissestil.json` og trykk **LAST STIL PÅ NYTT**. Med
-   `docker compose up` på Macen er `static/` montert inn, så du trenger ikke bygge på nytt.
-3. Mønstrene (snø, juletrær, bølger, by) tegnes som tekst i `tools/build_kartstil.py`.
-   Kjør `python3 tools/build_kartstil.py` etter endringer. Det krever Pillow.
-
-Huskeregler for stilen:
-- **Bredder er i kartpiksler**, og nettleseren ganger dem opp med `pixel_scale`.
-- **Bruk bare farger fra `nisse:palette`**. Testene sjekker dette.
-- **Zoom i stilen er én lavere** enn zoomen i spillet. MapLibre bruker 512-pikslers fliser, så
-  `minzoom: 13` i stilen tilsvarer zoom 14 i spillet.
-- **Visuell redigering:** åpne stilen i [Maputnik](https://maplibre.org/maputnik/). Sett kilden
-  `openmaptiles` til `https://tiles.openfreemap.org/planet`, og lim inn resultatet i
-  `nissestil.json` igjen. Ta vare på `metadata`, og la `sprite` stå (serveren setter den).
-
-**Egen stil uten ny bygging:** legg `nissestil.json` (og eventuelt `sprite.json`, `sprite.png` og
-`snobelte.json`) i `DATA_DIR/kartstil/`. Filene der brukes i stedet for de innebygde.
+- Spillerne lagres med kallenavn, en tilfeldig personlig kode og IP-adresse (for å oppdage duplikatkontoer).
+- Fremmede kan ikke bli med uten kalenderkode, og nye kontoer må godkjennes.
+- Admin-passordet (`ADMIN_TOKEN`) gir en sikker cookie. Feil passord sperres etter 5 forsøk på 15 minutter.
+- Grenser per IP for registrering, feil koder og gjetting.
+- Topplista, lukene og bildene er skilt per kalender.
+- Containeren kjører som vanlig bruker, kan bare skrive i `data/`, og har ingen ekstra rettigheter.
+- `FAKE_DATE` og `AUTO_VERIFY` er bare for testing, og gir advarsel i loggen.
 
 ## Lisenser
 
-Koden er lisensiert under MIT (`LICENSE`). Fonten Press Start 2P er lisensiert under SIL OFL
-(`static/vendor/fonts/OFL.txt`), Leaflet under BSD-2, MapLibre GL JS under BSD-3 og
-maplibre-gl-leaflet under ISC (`static/vendor/maplibre/`). Retrokartet bruker Natural Earth
-(public domain). OSM-kartet viser data © OpenStreetMap-bidragsytere (ODbL), og kreditering vises
-i kartet.
+Koden: MIT (`LICENSE`). Fonten Press Start 2P: SIL OFL. Leaflet: BSD-2. MapLibre GL JS: BSD-3.
+maplibre-gl-leaflet: ISC (se `static/vendor/`). Retrokartet bruker Natural Earth (public domain).
+OSM-kartet viser data © OpenStreetMap-bidragsytere (ODbL).
