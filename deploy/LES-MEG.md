@@ -43,31 +43,19 @@ Logg inn fra Macen: `ssh <brukernavn>@nissepi.local`
 sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y git curl
 curl -fsSL https://get.docker.com | sudo sh      # installerer Docker
-sudo usermod -aG docker $USER                    # lar deg bruke docker uten sudo
+sudo usermod -aG docker $USER                    # gir deg lov til å bruke Docker uten sudo
+exit                                             # logg ut, så den nye retten tas i bruk
 ```
 
-Logg ut og inn igjen (`exit`, så `ssh` på nytt), så den siste linja virker.
+**Logg inn igjen** med `ssh`. Rettigheter leses bare når du logger inn, så uten dette
+får du `permission denied ... docker.sock`. Sjekk med `groups`: lista skal inneholde `docker`.
 
-### 3. Gi maskinen lov til å lese repoet på GitHub
+### 3. Hent og start
 
-Repoet er privat. Maskinen får derfor en egen nøkkel, en *deploy key*, som bare kan **lese**
-akkurat dette repoet.
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/nissejakten_github -N "" -C nissepi   # lager nøkkelen
-printf 'Host github.com\n  IdentityFile ~/.ssh/nissejakten_github\n' >> ~/.ssh/config
-cat ~/.ssh/nissejakten_github.pub                                     # vis den offentlige delen
-```
-
-På github.com: repoet → *Settings* → *Deploy keys* → *Add deploy key*. Tittel `nissepi`,
-lim inn linja fra `cat`, og la *Allow write access* være **av**.
-
-Sjekk: `ssh -T git@github.com` skal svare «Hi njord123/nissejakten! You've successfully authenticated».
-
-### 4. Hent og start
+Repoet er offentlig, så maskinen trenger ingen innlogging mot GitHub.
 
 ```bash
-git clone git@github.com:njord123/nissejakten.git ~/nissejakten
+git clone https://github.com/njord123/nissejakten.git ~/nissejakten
 cd ~/nissejakten
 ./deploy/oppdater.sh
 ```
@@ -75,7 +63,7 @@ cd ~/nissejakten
 Første gang tar det noen minutter. Skriptet lager `.env` og skriver ut admin-passordet
 og adressen til spillet. Uten egne kalendere legges eksempelkalenderen inn.
 
-### 5. Kopier kalenderne over
+### 4. Kopier kalenderne over
 
 Kalenderne ligger ikke i git, fordi de inneholder fasiten. Kjør dette i **en vanlig
 terminal på Macen**, i prosjektmappa:
@@ -178,8 +166,7 @@ Alt kjøres i mappa `nissejakten`.
 | Problem | Løsning |
 |---|---|
 | «Koden på denne maskinen er endret lokalt» | Noen har endret filer i git her. `git status` viser hvilke. Angre med `git restore .` |
-| `Permission denied (publickey)` ved `git` | Deploy-nøkkelen mangler eller er feil. Gjør steg A3 på nytt. |
-| `permission denied` ved `docker` | Logg ut og inn etter `usermod` i steg A2, eller bruk `sudo`. |
+| `permission denied ... docker.sock` | Brukeren din har ikke lov til å bruke Docker. Kjør `sudo usermod -aG docker $USER`, logg ut og inn igjen, og sjekk med `groups`. |
 | «data er ikke skrivbar» i loggen | `sudo chown -R 1000:1000 data` |
 | Porten er i bruk | Endre `PORT` i `.env` og kjør `docker compose up -d` |
 | Hente tilbake en backup | `docker compose down`, så `rm -f data/julekalender.db*`, kopier `backup/<dato>/julekalender.db` til `data/`, og `docker compose up -d` |

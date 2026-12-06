@@ -10,6 +10,14 @@ set -e
 cd "$(dirname "$0")/.."             # gå til hovedmappa, uansett hvor skriptet kjøres fra
 MAL=${1:-main}
 
+# Har brukeren lov til å bruke Docker? (Vanlig feil første gang.)
+if ! docker info >/dev/null 2>&1; then
+  echo "Får ikke kontakt med Docker. Enten er Docker ikke installert, eller så har"
+  echo "brukeren din ikke lov til å bruke det. Kjør dette, logg ut og inn igjen, og prøv på nytt:"
+  echo "  sudo usermod -aG docker \$USER"
+  exit 1
+fi
+
 # Koden på serveren skal bare komme fra GitHub. Er den endret her, stopper vi.
 if ! git diff --quiet HEAD; then
   echo "Koden på denne maskinen er endret lokalt (se: git status)."

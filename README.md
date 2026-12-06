@@ -19,7 +19,7 @@ Etterpå er alt likt.
 
 ```
  HER: utvikling og testing          GITHUB                        SERVER (f.eks. Pi-en)
- (dev-container på Macen)  ──push──► privat repo ──git clone/pull─► ./deploy/oppdater.sh
+ (dev-container på Macen)  ──push──► åpent repo ──git clone/pull──► ./deploy/oppdater.sh
           │
           └── ./pakk.sh ──► nissejakten-<navn>.tar.gz ───────────► sudo ./deploy/install.sh
                             (appen + kalenderne i én fil)          (maskin uten internett)
@@ -46,7 +46,7 @@ Hele oppskriften: [deploy/LES-MEG.md](deploy/LES-MEG.md).
 | `data/` | **ikke i git:** database og dine ekte kalendere |
 | `.env` | **ikke i git:** innstillinger og admin-passord (mal: `.env.example`) |
 
-> ⚠️ **Kalenderne inneholder fasiten** og skal aldri i git, heller ikke når repoet er privat.
+> ⚠️ **Kalenderne inneholder fasiten** og skal aldri i git. Repoet er **offentlig**, så alt i git kan leses av alle.
 > `.gitignore` stopper `data/` og `.env`, og GitHub ser etter hemmeligheter ved hver push.
 
 ## Utvikle og teste (her)

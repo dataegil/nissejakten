@@ -29,7 +29,8 @@ Denne delen holder Claude oppdatert når brukeren sier hvordan de vil ha det.
 ## Hemmeligheter og fasit
 
 - Kalenderne (`data/kalendere/`) inneholder fasiten og skal **aldri** i git,
-  selv om repoet er privat. Bare `eksempel/` ligger i git.
+  Repoet er **offentlig** på GitHub, så alt som committes, kan leses av alle.
+  Bare `eksempel/` ligger i git.
 - **Skriv aldri til `.env`.** Test heller med miljøvariabler eller en egen datamappe,
   f.eks. `DATA_DIR=/tmp/test ...`.
 - Commits bruker GitHubs noreply-adresse, som er satt i dette repoets git-config.
