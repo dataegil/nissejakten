@@ -1,0 +1,40 @@
+// Dev-container for Nissejakten: VS Code, terminalen og Claude Code kjører inni en
+// avlukket boks. Bare prosjektmappa er synlig, og en brannmur slipper bare ut til
+// nettsteder som står i init-firewall.sh.
+// Start: Cmd+Shift+P → «Dev Containers: Reopen in Container»
+{
+  "name": "Nissejakten",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  // Brannmuren trenger disse rettighetene inni containeren
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  "remoteUser": "dev",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+  // Innloggingen til Claude overlever når containeren bygges på nytt
+  "mounts": [
+    "source=nissejakten-claude-${devcontainerId},target=/home/dev/.claude,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/dev/.claude",
+    "TZ": "Europe/Oslo"
+  },
+  // Appen (./utvikle.sh) blir tilgjengelig på http://localhost:8080 på Macen
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Nissejakten" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["anthropic.claude-code", "ms-python.python"],
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/venv/bin/python",
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  },
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",
+  "waitFor": "postStartCommand"
+}

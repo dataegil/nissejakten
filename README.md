@@ -21,6 +21,7 @@ eksempel/            eksempelkalender: kalender.yaml + oppgaver.yaml + bilder/
 deploy/online/       online-versjonen: prod + demo + Cloudflare Tunnel (se LES-MEG.md)
 deploy/offline/      offline-versjonen: pakke for egen server (lages av pakk.sh)
 tests/               pytest
+.devcontainer/       utviklingsmiljøet (dev-container med brannmur)
 data/                lokal datamappe (IKKE i git): julekalender.db + kalendere/<id>/
 ```
 
@@ -75,16 +76,36 @@ map: { labels: false, pixel_scale: 2 }
 En luke uten oppgave vises som «SNART» og blokkerer ikke de neste.
 Bilder vises bare for luker som er åpnet etter dato.
 
-## Utvikling (Mac)
+## Utvikling
+
+Utviklingen skjer i en **dev-container** (`.devcontainer/`). Det er en avlukket boks der
+VS Code, terminalen og Claude Code kjører. Boksen ser bare prosjektmappa, ikke resten av
+Macen, og en brannmur slipper bare ut til nettsteder som står i
+`.devcontainer/init-firewall.sh` (Anthropic, GitHub, pypi, VS Code og kartflisene).
+
+- **Åpne:** VS Code → `Cmd+Shift+P` → «Dev Containers: Reopen in Container». Første gang tar det noen minutter.
+- **Tilbake til Macen:** `Cmd+Shift+P` → «Dev Containers: Reopen Folder Locally».
+- **Har du endret noe i `.devcontainer/`:** `Cmd+Shift+P` → «Dev Containers: Rebuild Container».
+
+I terminalen inni containeren:
 
 ```bash
-cp .env.example .env                 # sett ADMIN_TOKEN, og gjerne FAKE_DATE=2026-12-24T09:00
-docker compose up -d --build         # http://localhost:8080, data i ./data/
-./forhandsvis.sh data/kalendere/x    # én kalender med alle luker åpne på :8090, uten lagring
-
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
-.venv/bin/pytest                     # testene
+cp .env.example .env                 # første gang: sett ADMIN_TOKEN, og gjerne FAKE_DATE=2026-12-24T09:00
+./utvikle.sh                         # appen på http://localhost:8080, data i ./data/ (Ctrl+C stopper)
+pytest -q                            # testene
+python3 tools/build_kartstil.py      # etter endringer i kartmønstrene
 ```
+
+**Docker finnes ikke inni containeren.** Det er med vilje, for Docker-tilgang ville gitt
+tilgang til hele Macen. Dette kjører du derfor i en vanlig terminal på Macen:
+
+```bash
+docker compose up -d --build         # appen i Docker, som i drift
+./forhandsvis.sh data/kalendere/x    # én kalender med alle luker åpne på :8090, uten lagring
+./pakk.sh data/kalendere/x           # offline-pakke
+```
+
+`CLAUDE.md` inneholder arbeidsreglene for Claude i dette prosjektet.
 
 ## Git og versjoner
 
