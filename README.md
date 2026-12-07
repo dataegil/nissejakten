@@ -21,7 +21,7 @@ Etterpå er alt likt.
  HER: utvikling og testing          GITHUB                        SERVER (f.eks. Pi-en)
  (dev-container på Macen)  ──push──► åpent repo ──git clone/pull──► ./deploy/oppdater.sh
           │
-          └── ./pakk.sh ──► nissejakten-<navn>.tar.gz ───────────► sudo ./deploy/install.sh
+          └── ./deploy/pakk.sh ──► nissejakten-<navn>.tar.gz ────► sudo ./deploy/install.sh
                             (appen + kalenderne i én fil)          (maskin uten internett)
 ```
 
@@ -36,13 +36,13 @@ Hele oppskriften: [deploy/LES-MEG.md](deploy/LES-MEG.md).
 | `static/` | det nettleseren får: HTML, CSS, JavaScript, kartdata |
 | `tests/` | automatiske tester |
 | `eksempel/` | en eksempelkalender, som mal |
-| `deploy/` | oppskrift og skript for å installere, oppdatere og ta backup på en server |
+| `deploy/` | oppskrift og skript for å installere, oppdatere, ta backup og lage pakke |
 | `docs/` | [git forklart](docs/git.md), [kartet i detalj](docs/kart.md) |
 | `tools/` | verktøy som lager kartdata, kartmønstre og pikselbilder |
 | `.devcontainer/` | utviklingsmiljøet her |
 | `Dockerfile`, `docker-compose.yml` | hvordan appen bygges og kjøres i Docker |
 | `utvikle.sh` | start appen for utvikling |
-| `forhandsvis.sh`, `pakk.sh` | forhåndsvis én kalender / lag en pakke (på Macen) |
+| `forhandsvis.sh` | forhåndsvis én kalender (på Macen) |
 | `data/` | **ikke i git:** database og dine ekte kalendere |
 | `.env` | **ikke i git:** innstillinger og admin-passord (mal: `.env.example`) |
 
@@ -72,7 +72,7 @@ Første gang: `cp .env.example .env` og sett `ADMIN_TOKEN`. For å teste alle lu
 sett `FAKE_DATE=2026-12-24T09:00` i `.env`.
 
 Docker finnes ikke inne i dev-containeren (det ville gitt tilgang til hele Macen),
-så 3 og 4, og `pakk.sh`, kjøres i en vanlig terminal på Macen.
+så 3 og 4, og `deploy/pakk.sh`, kjøres i en vanlig terminal på Macen.
 
 Når noe er klart: commit og push. Se [docs/git.md](docs/git.md).
 

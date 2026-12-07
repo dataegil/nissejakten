@@ -28,9 +28,11 @@ Denne delen holder Claude oppdatert når brukeren sier hvordan de vil ha det.
 
 ## Hemmeligheter og fasit
 
-- Kalenderne (`data/kalendere/`) inneholder fasiten og skal **aldri** i git,
+- Kalenderne (`data/kalendere/`) inneholder fasiten og skal **aldri** i git.
   Repoet er **offentlig** på GitHub, så alt som committes, kan leses av alle.
   Bare `eksempel/` ligger i git.
+- Eksempeloppgavene og verktøyene i `tools/` er bare utgangspunkt, ikke ekte kalendere.
+  At svarene der kan ses, er ikke et problem: gjenbruker noen dem, er det deres ansvar.
 - **Skriv aldri til `.env`.** Test heller med miljøvariabler eller en egen datamappe,
   f.eks. `DATA_DIR=/tmp/test ...`.
 - Commits bruker GitHubs noreply-adresse, som er satt i dette repoets git-config.
@@ -39,11 +41,11 @@ Denne delen holder Claude oppdatert når brukeren sier hvordan de vil ha det.
 
 - **Her:** dev-container med brannmur. Nettsteder som ikke står i
   `.devcontainer/init-firewall.sh`, er stengt. Docker finnes ikke her: `docker compose`,
-  `forhandsvis.sh` og `pakk.sh` kjører brukeren på Macen.
+  `forhandsvis.sh` og `deploy/pakk.sh` kjører brukeren på Macen (pakk.sh virker også på Pi-en).
 - **Én driftsversjon** i `deploy/`, med samme mappeoppsett, `docker-compose.yml` og `.env`
   overalt. To måter å få den inn på en server:
   - med git: `git clone`, og `deploy/oppdater.sh` henter, bygger imaget `nissejakten:lokal` og starter.
-  - med pakke: `pakk.sh` lager en pakke med image og kalendere, og `deploy/install.sh` installerer.
+  - med pakke: `deploy/pakk.sh` lager en pakke med image og kalendere, og `deploy/install.sh` installerer.
     Den må alltid kunne kjøre på en vanlig Ubuntu-server (amd64/arm64) uten internett.
 - Kjører på det lokale nettet. Ingen tunnel og ikke på internett (ennå, se PLAN.md).
 - Tester: `pytest -q`. Appen: `./utvikle.sh` (port 8080).

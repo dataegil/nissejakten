@@ -24,6 +24,8 @@ fi
 
 echo "==> 1/5 Laster inn appen fra pakken (tar litt tid)"
 gunzip -c nissejakten-image.tar.gz | docker load --quiet
+docker tag nissejakten:pakke nissejakten:lokal      # navnet docker-compose.yml bruker
+docker rmi nissejakten:pakke >/dev/null             # fjerner bare det ekstra navnet
 
 echo "==> 2/5 Tar backup"
 ./deploy/backup.sh

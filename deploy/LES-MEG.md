@@ -8,7 +8,7 @@ Det finnes **én** versjon. Du kan bare få den inn på maskinen på to måter:
 | | A. Med git | B. Med pakke |
 |---|---|---|
 | Når | maskinen har internett og tilgang til GitHub | maskinen har ikke internett |
-| Du får koden ved | `git clone` | en `.tar.gz`-fil laget med `./pakk.sh` på Macen |
+| Du får koden ved | `git clone` | en `.tar.gz`-fil laget med `./deploy/pakk.sh` |
 | Installere og oppdatere | `./deploy/oppdater.sh` | `sudo ./deploy/install.sh` |
 | Kalenderne | kopieres over med `rsync` | følger med i pakken |
 
@@ -50,12 +50,22 @@ exit                                             # logg ut, så den nye retten t
 **Logg inn igjen** med `ssh`. Rettigheter leses bare når du logger inn, så uten dette
 får du `permission denied ... docker.sock`. Sjekk med `groups`: lista skal inneholde `docker`.
 
+**Bare på Raspberry Pi:** Raspberry Pi OS har slått av minnegrenser for programmer, som appen
+bruker (maks 512 MB). Slå dem på, og start Pi-en på nytt:
+
+```bash
+sudo sed -i '1 s/$/ cgroup_enable=memory cgroup_memory=1/' /boot/firmware/cmdline.txt
+sudo reboot
+```
+
+Etter omstarten skal `cat /sys/fs/cgroup/cgroup.controllers` inneholde `memory`.
+
 ### 3. Hent og start
 
 Repoet er offentlig, så maskinen trenger ingen innlogging mot GitHub.
 
 ```bash
-git clone https://github.com/njord123/nissejakten.git ~/nissejakten
+git clone https://github.com/dataegil/nissejakten.git ~/nissejakten
 cd ~/nissejakten
 ./deploy/oppdater.sh
 ```
@@ -79,16 +89,21 @@ kalenderne på Macen.
 
 ## B. Installere med pakke
 
-### 1. Lag pakken (på Macen)
+### 1. Lag pakken
 
-I en vanlig terminal på Macen, med Docker Desktop i gang:
+Pakken lages på en maskin som har repoet og Docker, f.eks. Macen eller en Pi som er
+installert med git (A). Kjør i hovedmappa:
 
 ```bash
-./pakk.sh data/kalendere/familien              # for vanlige PC-er og servere (amd64)
-./pakk.sh --arm64 data/kalendere/familien      # for Raspberry Pi
+./deploy/pakk.sh --amd64 data/kalendere/familien    # for vanlige PC-er og servere (Intel/AMD)
+./deploy/pakk.sh --arm64 data/kalendere/familien    # for Raspberry Pi
 ```
 
-Pakken havner i `dist/`. Den inneholder appen, kalenderne og skriptene.
+Pakken havner i `dist/`, f.eks. `dist/nissejakten-familien-amd64.tar.gz`. Den inneholder
+appen, kalenderne og skriptene. Kalenderne sjekkes først, og skriptet stopper hvis noe er feil.
+
+Å lage pakke for en *annen* type maskin enn den du sitter på, går fint på Macen, men er
+tregt eller umulig på en Pi. På en Pi lager du derfor helst pakker for Pi (`--arm64`).
 
 ### 2. Installer (på serveren)
 
@@ -96,7 +111,7 @@ Serveren trenger Docker (`sudo apt install -y docker.io docker-compose-v2` på U
 Kopier pakken over (minnepinne, `scp` …), og kjør:
 
 ```bash
-tar xzf nissejakten-familien.tar.gz
+tar xzf nissejakten-familien-amd64.tar.gz
 cd nissejakten
 sudo ./deploy/install.sh
 ```
@@ -168,5 +183,6 @@ Alt kjøres i mappa `nissejakten`.
 | «Koden på denne maskinen er endret lokalt» | Noen har endret filer i git her. `git status` viser hvilke. Angre med `git restore .` |
 | `permission denied ... docker.sock` | Brukeren din har ikke lov til å bruke Docker. Kjør `sudo usermod -aG docker $USER`, logg ut og inn igjen, og sjekk med `groups`. |
 | «data er ikke skrivbar» i loggen | `sudo chown -R 1000:1000 data` |
+| «Your kernel does not support memory limit» | Bare en advarsel, appen virker. Fjernes med `cgroup`-linja i steg A2. |
 | Porten er i bruk | Endre `PORT` i `.env` og kjør `docker compose up -d` |
 | Hente tilbake en backup | `docker compose down`, så `rm -f data/julekalender.db*`, kopier `backup/<dato>/julekalender.db` til `data/`, og `docker compose up -d` |

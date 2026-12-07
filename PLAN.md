@@ -27,7 +27,7 @@ Målet: spillet kjører stabilt på Pi-en, og du kan oppdatere og fikse det selv
 - [ ] Prøve en hel runde selv: endre noe her → commit → push → `oppdater.sh` på Pi-en
 - [ ] Tagge dette som `v0.4.0` (den første versjonen `oppdater.sh` kan gå tilbake til)
 - [ ] Prøve å gå tilbake til en tagget versjon med `oppdater.sh v0.4.0`
-- [ ] Lage en pakke med `pakk.sh` og teste den på en annen maskin
+- [ ] Lage en pakke med `deploy/pakk.sh` og teste den på en annen maskin
 
 ## Fase 3: På internett (senere, ikke bestemt)
 
